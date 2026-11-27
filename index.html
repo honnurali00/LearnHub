@@ -1,21 +1,19 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>LearnHub - Online Learning Platform</title>
-
-    <!-- Connect CSS -->
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <!-- Navigation Bar -->
+    <!-- NAVIGATION -->
     <header>
-        <div class="logo">LearnHub</div>
+        <div class="logo">LearnHub<span>.</span></div>
 
         <nav>
             <a href="#home">Home</a>
@@ -25,97 +23,122 @@
             <a href="#contact">Contact</a>
         </nav>
 
-        <button class="login-btn" onclick="showLogin()">
-            Login
-        </button>
+        <div class="header-account">
+            <span id="welcomeUser"></span>
+            <button class="login-btn" onclick="showLogin()">Login</button>
+        </div>
     </header>
 
 
-    <!-- Home Section -->
+    <!-- HOME -->
     <section id="home" class="hero">
 
-        <h1>Learn New Skills Online</h1>
+        <div class="hero-content">
+            <span class="hero-tag">YOUR LEARNING JOURNEY STARTS HERE</span>
 
-        <p>
-            Discover new courses, improve your skills
-            and build your future with LearnHub.
-        </p>
+            <h1>Learn New Skills <span>Online</span></h1>
 
-        <a href="#courses" class="explore-btn">
-            Explore Courses
-        </a>
+            <p>
+                Discover new courses, improve your skills
+                and build your future with LearnHub.
+            </p>
+
+            <a href="#courses" class="explore-btn">
+                Explore Courses →
+            </a>
+        </div>
 
     </section>
 
 
-    <!-- Courses Section -->
-    <section id="courses">
+    <!-- COURSES -->
+    <section id="courses" class="courses-section">
 
-        <h2>Our Popular Courses</h2>
-
-        <p class="section-description">
-            Choose your favourite course and start learning today.
-        </p>
+        <div class="section-heading">
+            <span class="section-tag">OUR COURSES</span>
+            <h2>Explore Popular Courses</h2>
+            <p class="section-description">
+                Choose your favourite course and start learning today.
+            </p>
+        </div>
 
         <div class="course-container">
 
             <div class="course-card">
                 <div class="course-icon">🌐</div>
+                <span class="course-category">WEB DEVELOPMENT</span>
                 <h3>HTML and CSS</h3>
                 <p>Learn website development from the basics.</p>
-                <span>Duration: 4 Weeks</span>
+                <span class="course-duration">Duration: 4 Weeks</span>
 
                 <button onclick="enroll('HTML and CSS')">
-                    Enroll Now
+                    Enroll Now →
                 </button>
             </div>
-
 
             <div class="course-card">
                 <div class="course-icon">🐍</div>
+                <span class="course-category">PROGRAMMING</span>
                 <h3>Python Programming</h3>
                 <p>Learn Python programming step by step.</p>
-                <span>Duration: 6 Weeks</span>
+                <span class="course-duration">Duration: 6 Weeks</span>
 
                 <button onclick="enroll('Python Programming')">
-                    Enroll Now
+                    Enroll Now →
                 </button>
             </div>
-
 
             <div class="course-card">
                 <div class="course-icon">☕</div>
+                <span class="course-category">PROGRAMMING</span>
                 <h3>Java Programming</h3>
                 <p>Understand Java and object-oriented programming.</p>
-                <span>Duration: 5 Weeks</span>
+                <span class="course-duration">Duration: 5 Weeks</span>
 
                 <button onclick="enroll('Java Programming')">
-                    Enroll Now
+                    Enroll Now →
                 </button>
             </div>
+
+        </div>
+    </section>
+
+
+    <!-- STUDENT DASHBOARD -->
+    <section id="dashboard" class="dashboard-section">
+
+        <div class="section-heading">
+            <span class="section-tag">STUDENT AREA</span>
+            <h2>Student Dashboard</h2>
+            <p>View your enrolled courses below.</p>
+        </div>
+
+        <div class="dashboard-card">
+
+            <div class="dashboard-welcome">
+                <div>
+                    <h3 id="dashboardGreeting">Welcome to LearnHub!</h3>
+                    <p>Your learning progress starts here.</p>
+                </div>
+
+                <div class="dashboard-icon">🎓</div>
+            </div>
+
+            <h3 class="enrolled-title">My Enrolled Courses</h3>
+
+            <ul id="enrolledCourses">
+                <li>No courses enrolled yet.</li>
+            </ul>
 
         </div>
 
     </section>
 
 
-    <!-- Student Dashboard -->
-    <section id="dashboard">
+    <!-- ABOUT -->
+    <section id="about" class="about-section">
 
-        <h2>Student Dashboard</h2>
-
-        <p>My Enrolled Courses</p>
-
-        <ul id="enrolledCourses">
-            <li>No courses enrolled yet.</li>
-        </ul>
-
-    </section>
-
-
-    <!-- About Section -->
-    <section id="about">
-
+        <span class="section-tag">ABOUT US</span>
         <h2>About LearnHub</h2>
 
         <p>
@@ -127,9 +150,10 @@
     </section>
 
 
-    <!-- Contact Section -->
-    <section id="contact">
+    <!-- CONTACT -->
+    <section id="contact" class="contact-section">
 
+        <span class="section-tag">GET IN TOUCH</span>
         <h2>Contact Us</h2>
 
         <p>Email: support@learnhub.com</p>
@@ -138,17 +162,124 @@
     </section>
 
 
-    <!-- Footer -->
+    <!-- FOOTER -->
     <footer>
+        <div class="footer-logo">LearnHub.</div>
+        <p>Learn today. Lead tomorrow.</p>
         <p>© 2026 LearnHub. All Rights Reserved.</p>
     </footer>
 
 
-<!-- Supabase Library -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- LOGIN AND REGISTRATION MODAL -->
+    <div class="auth-overlay" id="authOverlay">
 
-<!-- Your JavaScript -->
-<script src="script.js"></script>
+        <div class="auth-modal">
+
+            <button class="auth-close" onclick="closeAuth()"
+                aria-label="Close">&times;</button>
+
+            <div class="auth-brand">
+                <div class="auth-logo">L</div>
+                <h2>LearnHub</h2>
+                <p>Learn today. Lead tomorrow.</p>
+            </div>
+
+
+            <!-- LOGIN FORM -->
+            <form id="loginForm" class="auth-form">
+
+                <h2>Welcome Back!</h2>
+                <p class="auth-subtitle">
+                    Login to continue your learning journey.
+                </p>
+
+                <label for="loginEmail">Email Address</label>
+                <input type="email" id="loginEmail"
+                    placeholder="Enter your email" required>
+
+                <label for="loginPassword">Password</label>
+
+                <div class="password-wrapper">
+                    <input type="password" id="loginPassword"
+                        placeholder="Enter your password" required>
+
+                    <button type="button" class="password-toggle"
+                        onclick="togglePassword('loginPassword', this)">
+                        Show
+                    </button>
+                </div>
+
+                <p class="auth-message" id="loginMessage"></p>
+
+                <button type="submit" class="auth-submit"
+                    id="loginSubmit">
+                    Login
+                </button>
+
+                <p class="auth-switch">
+                    Don't have an account?
+                    <a href="#" onclick="switchAuth('register'); return false;">
+                        Register
+                    </a>
+                </p>
+
+            </form>
+
+
+            <!-- REGISTRATION FORM -->
+            <form id="registerForm" class="auth-form hidden">
+
+                <h2>Create Account</h2>
+                <p class="auth-subtitle">
+                    Start your learning journey today.
+                </p>
+
+                <label for="registerName">Full Name</label>
+                <input type="text" id="registerName"
+                    placeholder="Enter your full name" required>
+
+                <label for="registerEmail">Email Address</label>
+                <input type="email" id="registerEmail"
+                    placeholder="Enter your email" required>
+
+                <label for="registerPassword">Password</label>
+
+                <div class="password-wrapper">
+                    <input type="password" id="registerPassword"
+                        placeholder="Minimum 6 characters"
+                        minlength="6" required>
+
+                    <button type="button" class="password-toggle"
+                        onclick="togglePassword('registerPassword', this)">
+                        Show
+                    </button>
+                </div>
+
+                <p class="auth-message" id="registerMessage"></p>
+
+                <button type="submit" class="auth-submit"
+                    id="registerSubmit">
+                    Create Account
+                </button>
+
+                <p class="auth-switch">
+                    Already have an account?
+                    <a href="#" onclick="switchAuth('login'); return false;">
+                        Login
+                    </a>
+                </p>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- SUPABASE LIBRARY -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- JAVASCRIPT -->
+    <script src="script.js"></script>
 
 </body>
 </html>

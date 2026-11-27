@@ -12,8 +12,69 @@ const supabaseClient = window.supabase.createClient(
     SUPABASE_KEY
 );
 
-// Current logged-in student
 let currentUser = null;
+
+
+// ======================================
+// GET STUDENT NAME
+// ======================================
+
+function getStudentName(user) {
+
+    return (
+        user?.user_metadata?.full_name ||
+        user?.email?.split("@")[0] ||
+        "Student"
+    );
+
+}
+
+
+// ======================================
+// UPDATE LOGIN BUTTON AND USER NAME
+// ======================================
+
+function updateLoginButton() {
+
+    const loginButton = document.querySelector(".login-btn");
+    const welcomeUser = document.getElementById("welcomeUser");
+    const dashboardGreeting = document.getElementById("dashboardGreeting");
+
+    if (currentUser) {
+
+        const studentName = getStudentName(currentUser);
+
+        if (loginButton) {
+            loginButton.textContent = "Logout";
+            loginButton.onclick = logout;
+        }
+
+        if (welcomeUser) {
+            welcomeUser.textContent = "Hi, " + studentName + "!";
+        }
+
+        if (dashboardGreeting) {
+            dashboardGreeting.textContent = "Welcome, " + studentName + "!";
+        }
+
+    } else {
+
+        if (loginButton) {
+            loginButton.textContent = "Login";
+            loginButton.onclick = showLogin;
+        }
+
+        if (welcomeUser) {
+            welcomeUser.textContent = "";
+        }
+
+        if (dashboardGreeting) {
+            dashboardGreeting.textContent = "Welcome to LearnHub!";
+        }
+
+    }
+
+}
 
 
 // ======================================
@@ -25,7 +86,7 @@ async function checkLogin() {
     const { data, error } = await supabaseClient.auth.getUser();
 
     if (error) {
-        console.error(error);
+        console.error("Login status error:", error.message);
     }
 
     currentUser = data?.user || null;
@@ -33,51 +94,90 @@ async function checkLogin() {
     updateLoginButton();
 
     if (currentUser) {
+
         await ensureProfile(currentUser);
+
         await loadEnrollments();
+
+    } else {
+
+        displayEnrollments([]);
+
     }
+
 }
 
 
 // ======================================
-// UPDATE LOGIN BUTTON
+// AUTHENTICATION MODAL
 // ======================================
 
-function updateLoginButton() {
+function showLogin() {
 
-    const loginButton = document.querySelector(".login-btn");
+    document.getElementById("authOverlay").classList.add("active");
 
-    if (loginButton) {
-        loginButton.textContent = currentUser ? "Logout" : "Login";
+    document.body.classList.add("auth-open");
 
-        loginButton.onclick = currentUser
-            ? logout
-            : showLogin;
-    }
+    switchAuth("login");
+
 }
 
 
-// ======================================
-// STUDENT REGISTRATION AND LOGIN
-// ======================================
+function closeAuth() {
 
-async function showLogin() {
+    document.getElementById("authOverlay").classList.remove("active");
 
-    const choice = prompt(
-        "Welcome to LearnHub!\n\n1. Login\n2. Register\n\nEnter 1 or 2:"
-    );
+    document.body.classList.remove("auth-open");
 
-    if (choice === "1") {
-        await loginStudent();
+}
+
+
+function switchAuth(type) {
+
+    const loginForm = document.getElementById("loginForm");
+
+    const registerForm = document.getElementById("registerForm");
+
+    loginForm.classList.toggle("hidden", type !== "login");
+
+    registerForm.classList.toggle("hidden", type !== "register");
+
+    document.getElementById("loginMessage").textContent = "";
+
+    document.getElementById("registerMessage").textContent = "";
+
+}
+
+
+function togglePassword(inputId, button) {
+
+    const input = document.getElementById(inputId);
+
+    if (input.type === "password") {
+
+        input.type = "text";
+
+        button.textContent = "Hide";
+
+    } else {
+
+        input.type = "password";
+
+        button.textContent = "Show";
+
     }
 
-    else if (choice === "2") {
-        await registerStudent();
-    }
+}
 
-    else if (choice !== null) {
-        alert("Please enter 1 or 2.");
-    }
+
+function showAuthMessage(elementId, message, type) {
+
+    const element = document.getElementById(elementId);
+
+    element.textContent = message;
+
+    element.className = "auth-message " + type;
+
 }
 
 
@@ -85,49 +185,192 @@ async function showLogin() {
 // REGISTER STUDENT
 // ======================================
 
-async function registerStudent() {
+document.getElementById("registerForm").addEventListener("submit", async function(event) {
 
-    const name = prompt("Enter your full name:");
+    event.preventDefault();
 
-    if (!name || !name.trim()) {
-        alert("Please enter your name.");
+    const name = document.getElementById("registerName").value.trim();
+
+    const email = document.getElementById("registerEmail").value.trim();
+
+    const password = document.getElementById("registerPassword").value;
+
+    const submitButton = document.getElementById("registerSubmit");
+
+    if (!name) {
+
+        showAuthMessage(
+            "registerMessage",
+            "Please enter your full name.",
+            "error"
+        );
+
         return;
+
     }
 
-    const email = prompt("Enter your email:");
+    if (password.length < 6) {
 
-    if (!email || !email.trim()) {
-        alert("Please enter your email.");
+        showAuthMessage(
+            "registerMessage",
+            "Password must contain at least 6 characters.",
+            "error"
+        );
+
         return;
+
     }
 
-    const password = prompt("Create a password:");
+    submitButton.disabled = true;
 
-    if (!password || password.length < 6) {
-        alert("Password must contain at least 6 characters.");
-        return;
-    }
+    submitButton.textContent = "Creating Account...";
 
-    const { data, error } = await supabaseClient.auth.signUp({
+    try {
 
-        email: email.trim(),
+        const { data, error } = await supabaseClient.auth.signUp({
 
-        password: password,
+            email: email,
 
-        options: {
-            data: {
-                full_name: name.trim()
+            password: password,
+
+            options: {
+
+                data: {
+                    full_name: name
+                }
+
             }
+
+        });
+
+        if (error) throw error;
+
+        if (data.session && data.user) {
+
+            currentUser = data.user;
+
+            await ensureProfile(currentUser);
+
+            updateLoginButton();
+
+            await loadEnrollments();
+
+            showAuthMessage(
+                "registerMessage",
+                "Account created successfully! Welcome, " + name + "!",
+                "success"
+            );
+
+            document.getElementById("registerForm").reset();
+
+            setTimeout(closeAuth, 1500);
+
+        } else {
+
+            showAuthMessage(
+                "registerMessage",
+                "Account created! Please verify your email before logging in.",
+                "success"
+            );
+
         }
 
-    });
+    } catch (error) {
 
-    if (error) {
-        alert("Registration failed: " + error.message);
-        return;
+        showAuthMessage(
+            "registerMessage",
+            error.message,
+            "error"
+        );
+
+    } finally {
+
+        submitButton.disabled = false;
+
+        submitButton.textContent = "Create Account";
+
     }
 
-    if (data.session && data.user) {
+});
+
+
+// ======================================
+// SAVE STUDENT PROFILE
+// ======================================
+
+async function ensureProfile(user) {
+
+    if (!user) return;
+
+    const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("id")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (error) {
+
+        console.error("Profile check failed:", error.message);
+
+        return;
+
+    }
+
+    if (!data) {
+
+        const { error: insertError } = await supabaseClient
+            .from("profiles")
+            .insert({
+
+                id: user.id,
+
+                full_name: getStudentName(user)
+
+            });
+
+        if (insertError) {
+
+            console.error(
+                "Profile creation failed:",
+                insertError.message
+            );
+
+        }
+
+    }
+
+}
+
+
+// ======================================
+// STUDENT LOGIN
+// ======================================
+
+document.getElementById("loginForm").addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const email = document.getElementById("loginEmail").value.trim();
+
+    const password = document.getElementById("loginPassword").value;
+
+    const submitButton = document.getElementById("loginSubmit");
+
+    submitButton.disabled = true;
+
+    submitButton.textContent = "Logging in...";
+
+    try {
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+
+            email: email,
+
+            password: password
+
+        });
+
+        if (error) throw error;
 
         currentUser = data.user;
 
@@ -137,91 +380,33 @@ async function registerStudent() {
 
         await loadEnrollments();
 
-        alert("Registration successful! Welcome to LearnHub.");
-
-    } else {
-
-        alert(
-            "Registration successful!\nPlease verify your email before logging in."
+        showAuthMessage(
+            "loginMessage",
+            "Login successful! Welcome, " + getStudentName(currentUser) + "!",
+            "success"
         );
 
-    }
-}
+        document.getElementById("loginForm").reset();
 
+        setTimeout(closeAuth, 1200);
 
-// ======================================
-// SAVE STUDENT PROFILE
-// ======================================
+    } catch (error) {
 
-async function ensureProfile(user) {
+        showAuthMessage(
+            "loginMessage",
+            error.message,
+            "error"
+        );
 
-    const { data, error } = await supabaseClient
-        .from("profiles")
-        .select("id")
-        .eq("id", user.id)
-        .maybeSingle();
+    } finally {
 
-    if (error) {
-        console.error("Profile check failed:", error.message);
-        return;
-    }
+        submitButton.disabled = false;
 
-    if (!data) {
+        submitButton.textContent = "Login";
 
-        const { error: insertError } = await supabaseClient
-            .from("profiles")
-            .insert({
-                id: user.id,
-                full_name: user.user_metadata.full_name || "Student"
-            });
-
-        if (insertError) {
-            console.error("Profile creation failed:", insertError.message);
-        }
-    }
-}
-
-
-// ======================================
-// STUDENT LOGIN
-// ======================================
-
-async function loginStudent() {
-
-    const email = prompt("Enter your email:");
-
-    if (!email || !email.trim()) return;
-
-    const password = prompt("Enter your password:");
-
-    if (!password) return;
-
-    const { data, error } = await supabaseClient.auth
-        .signInWithPassword({
-
-            email: email.trim(),
-            password: password
-
-        });
-
-    if (error) {
-
-        alert("Login failed: " + error.message);
-
-        return;
     }
 
-    currentUser = data.user;
-
-    await ensureProfile(currentUser);
-
-    updateLoginButton();
-
-    await loadEnrollments();
-
-    alert("Login successful! Welcome back.");
-
-}
+});
 
 
 // ======================================
@@ -233,8 +418,11 @@ async function logout() {
     const { error } = await supabaseClient.auth.signOut();
 
     if (error) {
-        alert(error.message);
+
+        alert("Logout failed: " + error.message);
+
         return;
+
     }
 
     currentUser = null;
@@ -243,7 +431,7 @@ async function logout() {
 
     displayEnrollments([]);
 
-    alert("You have logged out successfully.");
+    alert("You have logged out successfully!");
 
 }
 
@@ -261,6 +449,7 @@ async function enroll(courseName) {
         showLogin();
 
         return;
+
     }
 
     const { error } = await supabaseClient
@@ -276,12 +465,17 @@ async function enroll(courseName) {
     if (error) {
 
         if (error.code === "23505") {
+
             alert("You are already enrolled in this course!");
+
         } else {
+
             alert("Enrollment failed: " + error.message);
+
         }
 
         return;
+
     }
 
     alert("Successfully enrolled in " + courseName + "!");
@@ -297,7 +491,13 @@ async function enroll(courseName) {
 
 async function loadEnrollments() {
 
-    if (!currentUser) return;
+    if (!currentUser) {
+
+        displayEnrollments([]);
+
+        return;
+
+    }
 
     const { data, error } = await supabaseClient
         .from("enrollments")
@@ -310,6 +510,7 @@ async function loadEnrollments() {
         console.error("Unable to load enrollments:", error.message);
 
         return;
+
     }
 
     displayEnrollments(data || []);
@@ -329,22 +530,25 @@ function displayEnrollments(courses) {
 
     list.innerHTML = "";
 
-    if (courses.length === 0) {
+    if (!currentUser || courses.length === 0) {
 
         const item = document.createElement("li");
 
-        item.textContent = "No courses enrolled yet.";
+        item.textContent = currentUser
+            ? "No courses enrolled yet."
+            : "Please login to view your enrolled courses.";
 
         list.appendChild(item);
 
         return;
+
     }
 
     courses.forEach(function(course) {
 
         const item = document.createElement("li");
 
-        item.textContent = course.course_name;
+        item.textContent = "📚 " + course.course_name;
 
         list.appendChild(item);
 
@@ -364,7 +568,35 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
     updateLoginButton();
 
     if (event === "SIGNED_OUT") {
+
         displayEnrollments([]);
+
+    }
+
+});
+
+
+// ======================================
+// CLOSE MODAL
+// ======================================
+
+document.getElementById("authOverlay").addEventListener("click", function(event) {
+
+    if (event.target === this) {
+
+        closeAuth();
+
+    }
+
+});
+
+
+document.addEventListener("keydown", function(event) {
+
+    if (event.key === "Escape") {
+
+        closeAuth();
+
     }
 
 });
@@ -375,3 +607,4 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 // ======================================
 
 checkLogin();
+ 
