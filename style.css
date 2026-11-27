@@ -1,0 +1,234 @@
+/* General Settings */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fc;
+    color: #333;
+}
+
+/* Navigation Bar */
+header {
+    background-color: #172554;
+    color: white;
+    padding: 20px 7%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo {
+    font-size: 28px;
+    font-weight: bold;
+    color: #60a5fa;
+}
+
+nav {
+    display: flex;
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-size: 15px;
+}
+
+nav a:hover {
+    color: #60a5fa;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    background-color: #2563eb;
+    color: white;
+    padding: 12px 22px;
+    font-size: 15px;
+}
+
+button:hover {
+    background-color: #1e40af;
+}
+
+.login-btn {
+    background-color: #2563eb;
+}
+
+/* Home Section */
+.hero {
+    background: linear-gradient(135deg, #dbeafe, #eff6ff);
+    text-align: center;
+    padding: 100px 20px;
+}
+
+.hero h1 {
+    color: #172554;
+    font-size: 42px;
+    margin-bottom: 20px;
+}
+
+.hero p {
+    font-size: 18px;
+    margin-bottom: 30px;
+    line-height: 1.6;
+}
+
+.explore-btn {
+    display: inline-block;
+    background-color: #2563eb;
+    color: white;
+    text-decoration: none;
+    padding: 14px 28px;
+    border-radius: 7px;
+}
+
+.explore-btn:hover {
+    background-color: #1e40af;
+}
+
+/* Common Section */
+section {
+    padding: 65px 7%;
+    text-align: center;
+}
+
+section h2 {
+    color: #172554;
+    font-size: 30px;
+    margin-bottom: 20px;
+}
+
+.section-description {
+    margin-bottom: 35px;
+}
+
+/* Course Cards */
+.course-container {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.course-card {
+    background-color: white;
+    width: 300px;
+    padding: 30px 22px;
+    border-radius: 12px;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+    transition: transform 0.3s;
+}
+
+.course-card:hover {
+    transform: translateY(-6px);
+}
+
+.course-icon {
+    font-size: 45px;
+    margin-bottom: 15px;
+}
+
+.course-card h3 {
+    color: #2563eb;
+    margin-bottom: 15px;
+    font-size: 21px;
+}
+
+.course-card p {
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.course-card span {
+    display: block;
+    color: #666;
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+.course-card button {
+    width: 100%;
+}
+
+/* Dashboard */
+#dashboard {
+    background-color: #eff6ff;
+}
+
+#enrolledCourses {
+    list-style: none;
+    max-width: 550px;
+    margin: 20px auto;
+}
+
+#enrolledCourses li {
+    background-color: white;
+    padding: 17px;
+    margin: 12px 0;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+}
+
+/* About Section */
+#about {
+    background-color: white;
+    line-height: 1.8;
+}
+
+#about p {
+    max-width: 750px;
+    margin: auto;
+}
+
+/* Contact Section */
+#contact {
+    line-height: 2;
+}
+
+/* Footer */
+footer {
+    background-color: #172554;
+    color: white;
+    text-align: center;
+    padding: 22px;
+}
+
+/* Mobile Responsive Design */
+@media (max-width: 700px) {
+
+    header {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    nav {
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .hero h1 {
+        font-size: 30px;
+    }
+
+    .course-card {
+        width: 100%;
+        max-width: 350px;
+    }
+
+    section {
+        padding: 45px 5%;
+    }
+}
