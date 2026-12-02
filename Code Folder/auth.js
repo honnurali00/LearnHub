@@ -1,59 +1,34 @@
 
 /* =====================================
-   LEARNHUB - SHARED AUTHENTICATION
+   LEARNHUB - AUTHENTICATION FUNCTIONS
 ===================================== */
 
-function getDisplayName(user, profile) {
-    return profile?.full_name ||
-        user?.user_metadata?.full_name ||
-        user?.email?.split("@")[0] ||
-        "User";
-}
-
-function normalizeRole(role) {
-    return String(role || "").trim().toLowerCase();
-}
-
+// Get logged-in user's profile
 async function getMyProfile(user) {
-    if (!user || !user.id) {
-        throw new Error("User session not found. Please log in again.");
+    if (!window.db || !user) {
+        throw new Error("User is not logged in.");
     }
 
-    const { data, error } = await db
+    const { data, error } = await window.db
         .from("profiles")
-        .select("id, full_name, role, email")
+        .select("*")
         .eq("id", user.id)
         .maybeSingle();
 
     if (error) {
-        throw new Error("Unable to load profile: " + error.message);
+        throw error;
     }
 
-    if (data) return data;
-
-    // New public registrations are Student accounts only.
-    const newProfile = {
-        id: user.id,
-        full_name: getDisplayName(user, null),
-        email: user.email || "",
-        role: "student"
-    };
-
-    const { data: created, error: insertError } = await db
-        .from("profiles")
-        .insert(newProfile)
-        .select("id, full_name, role, email")
-        .single();
-
-    if (insertError) {
+    if (!data) {
         throw new Error(
-            "Profile creation failed: " + insertError.message
+            "Profile not found. Please ask the administrator to create your profile."
         );
     }
 
-    return created;
+    return data;
 }
 
+// Select dashboard based on role
 function pageForRole(role) {
     const pages = {
         student: "student.html",
@@ -61,104 +36,53 @@ function pageForRole(role) {
         admin: "admin.html"
     };
 
-    return pages[normalizeRole(role)] || "index.html";
+    return pages[String(role).toLowerCase()] || "index.html";
 }
 
-async function requireRole(expectedRole) {
-    try {
-        const { data, error } = await db.auth.getUser();
-
-        if (error) throw error;
-
-        const user = data.user;
-
-        if (!user) {
-            window.location.replace("index.html?login=1");
-            return null;
-        }
-
-        const profile = await getMyProfile(user);
-
-        const actualRole = normalizeRole(profile.role);
-        const requiredRole = normalizeRole(expectedRole);
-
-        if (actualRole !== requiredRole) {
-            window.location.replace(pageForRole(actualRole));
-            return null;
-        }
-
-        const nameElement =
-            document.getElementById("currentUserName");
-
-        if (nameElement) {
-            nameElement.textContent =
-                getDisplayName(user, profile);
-        }
-
-        return {
-            user: user,
-            profile: profile
-        };
-
-    } catch (error) {
-        console.error("Authentication error:", error);
-        alert(error.message || "Authentication failed.");
-        return null;
-    }
-}
-
-async function logout() {
-    try {
-        const { error } = await db.auth.signOut();
-
-        if (error) throw error;
-
+// Check login and role
+async function requireRole(allowedRoles) {
+    if (!window.db) {
         window.location.replace("index.html");
+        throw new Error("Supabase connection unavailable.");
+    }
 
-    } catch (error) {
+    const {
+        data: { user },
+        error
+    } = await window.db.auth.getUser();
+
+    if (error || !user) {
+        window.location.replace("index.html");
+        throw new Error("Please log in first.");
+    }
+
+    const profile = await getMyProfile(user);
+    const role = String(profile.role).toLowerCase();
+
+    if (!allowedRoles.map(r => r.toLowerCase()).includes(role)) {
+        window.location.replace(pageForRole(role));
+        throw new Error("You are not authorized to access this page.");
+    }
+
+    return { user, profile };
+}
+
+// Logout
+async function logout() {
+    if (!window.db) return;
+
+    const { error } = await window.db.auth.signOut();
+
+    if (error) {
         alert("Logout failed: " + error.message);
-    }
-}
-
-/* =====================================
-   DATE AND TEXT HELPERS
-===================================== */
-
-function formatDateTime(value) {
-    if (!value) return "Not scheduled yet";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return "Not scheduled yet";
+        return;
     }
 
-    return date.toLocaleString("en-IN", {
-        dateStyle: "medium",
-        timeStyle: "short"
-    });
+    window.location.replace("index.html");
 }
 
-function courseStatus(start, end) {
-    const now = Date.now();
-
-    if (!start || now < new Date(start).getTime()) {
-        return "Upcoming";
-    }
-
-    if (!end || now <= new Date(end).getTime()) {
-        return "Ongoing";
-    }
-
-    return "Completed";
-}
-
-function safeText(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[char]);
-}
+// Make functions available to HTML and other scripts
+window.getMyProfile = getMyProfile;
+window.pageForRole = pageForRole;
+window.requireRole = requireRole;
+window.logout = logout;
