@@ -1,0 +1,381 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LearnHub - Online Learning Platform</title>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <!-- NAVIGATION -->
+    <header class="navbar">
+        <a href="index.html" class="logo">LearnHub<span>.</span></a>
+
+        <nav class="nav-links">
+            <a href="#home" class="active">Home</a>
+            <a href="#courses">Courses</a>
+            <a href="#about">About</a>
+        </nav>
+
+        <div class="nav-actions">
+            <span id="welcomeUser"></span>
+            <button class="btn btn-primary" id="openLogin">Login</button>
+        </div>
+    </header>
+
+
+    <main>
+
+        <!-- HERO SECTION -->
+        <section class="hero" id="home">
+            <div class="hero-content fade-in">
+
+                <span class="hero-tag">
+                    YOUR LEARNING JOURNEY STARTS HERE
+                </span>
+
+                <h1>
+                    Learn new skills.<br>
+                    <span>Build your future.</span>
+                </h1>
+
+                <p>
+                    Discover practical courses, improve your knowledge
+                    and take the next step towards your career goals.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="#courses" class="btn btn-primary">
+                        Explore Courses →
+                    </a>
+
+                    <button class="btn btn-outline" id="heroLogin">
+                        Get Started
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+
+        <!-- COURSES SECTION -->
+        <section class="section" id="courses">
+
+            <div class="section-heading">
+                <h2>Explore Our Courses</h2>
+                <p>
+                    Choose a course and start learning with LearnHub.
+                </p>
+            </div>
+
+            <div class="course-grid">
+
+                <!-- COURSE 1 -->
+                <article class="course-card">
+                    <div class="course-banner">🌐</div>
+
+                    <div class="course-content">
+                        <span class="status status-active">
+                            WEB DEVELOPMENT
+                        </span>
+
+                        <h3>HTML and CSS</h3>
+
+                        <p>
+                            Learn website structure, styling,
+                            layouts and responsive web design.
+                        </p>
+
+                        <div class="course-meta">
+                            <span>Duration: 4 Weeks</span>
+                            <strong>₹2,000</strong>
+                        </div>
+
+                        <button
+                            class="btn btn-primary"
+                            data-enroll="HTML and CSS">
+                            Enroll Now →
+                        </button>
+                    </div>
+                </article>
+
+
+                <!-- COURSE 2 -->
+                <article class="course-card">
+                    <div class="course-banner">🐍</div>
+
+                    <div class="course-content">
+                        <span class="status status-active">
+                            PROGRAMMING
+                        </span>
+
+                        <h3>Python Programming</h3>
+
+                        <p>
+                            Develop programming skills and learn
+                            Python fundamentals from scratch.
+                        </p>
+
+                        <div class="course-meta">
+                            <span>Duration: 6 Weeks</span>
+                            <strong>₹2,000</strong>
+                        </div>
+
+                        <button
+                            class="btn btn-primary"
+                            data-enroll="Python Programming">
+                            Enroll Now →
+                        </button>
+                    </div>
+                </article>
+
+
+                <!-- COURSE 3 -->
+                <article class="course-card">
+                    <div class="course-banner">☕</div>
+
+                    <div class="course-content">
+                        <span class="status status-active">
+                            PROGRAMMING
+                        </span>
+
+                        <h3>Java Programming</h3>
+
+                        <p>
+                            Understand Java fundamentals and
+                            object-oriented programming concepts.
+                        </p>
+
+                        <div class="course-meta">
+                            <span>Duration: 5 Weeks</span>
+                            <strong>₹2,000</strong>
+                        </div>
+
+                        <button
+                            class="btn btn-primary"
+                            data-enroll="Java Programming">
+                            Enroll Now →
+                        </button>
+                    </div>
+                </article>
+
+            </div>
+        </section>
+
+
+        <!-- ABOUT SECTION -->
+        <section class="section" id="about">
+
+            <div class="section-heading">
+                <h2>About LearnHub</h2>
+
+                <p>
+                    LearnHub is an online learning platform designed
+                    to connect students and mentors through structured
+                    courses and guided learning.
+                </p>
+            </div>
+
+            <div class="course-grid">
+
+                <div class="panel">
+                    <div class="stat-icon">🎓</div>
+                    <h3>For Students</h3>
+                    <p>
+                        Explore courses, enroll and track your
+                        upcoming course schedules.
+                    </p>
+                </div>
+
+                <div class="panel">
+                    <div class="stat-icon">👨‍🏫</div>
+                    <h3>For Mentors</h3>
+                    <p>
+                        Manage courses, view enrolled students
+                        and update course schedules.
+                    </p>
+                </div>
+
+                <div class="panel">
+                    <div class="stat-icon">⚙️</div>
+                    <h3>For Administrators</h3>
+                    <p>
+                        Monitor registered users, courses
+                        and student enrollments.
+                    </p>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <a href="index.html" class="logo">
+            LearnHub<span>.</span>
+        </a>
+
+        <p>Learn today. Lead tomorrow.</p>
+
+        <p>© 2026 LearnHub. All rights reserved.</p>
+    </footer>
+
+
+    <!-- LOGIN / REGISTER MODAL -->
+    <div class="modal-overlay" id="authModal">
+
+        <div class="modal">
+
+            <button class="modal-close" id="closeModal">
+                ×
+            </button>
+
+            <h2 id="authTitle">Welcome Back!</h2>
+
+            <p id="authSubtitle">
+                Login to continue your learning journey.
+            </p>
+
+
+            <!-- LOGIN FORM -->
+            <form id="loginForm">
+
+                <div class="form-group">
+                    <label for="loginRole">Login as</label>
+
+                    <select class="form-control" id="loginRole" required>
+                        <option value="student">Student</option>
+                        <option value="mentor">Mentor</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginEmail">Email Address</label>
+
+                    <input
+                        type="email"
+                        class="form-control"
+                        id="loginEmail"
+                        placeholder="Enter your email"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">Password</label>
+
+                    <input
+                        type="password"
+                        class="form-control"
+                        id="loginPassword"
+                        placeholder="Enter your password"
+                        required>
+                </div>
+
+                <p id="loginMessage" aria-live="polite"></p>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="loginSubmit"
+                    style="width:100%">
+                    Login
+                </button>
+
+                <p style="margin-top:18px; font-size:13px;">
+                    New to LearnHub?
+                    <a href="#" id="showRegister" style="color:#4968f5;">
+                        Create an account
+                    </a>
+                </p>
+
+            </form>
+
+
+            <!-- REGISTER FORM -->
+            <form id="registerForm" hidden>
+
+                <div class="form-group">
+                    <label for="registerName">Full Name</label>
+
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="registerName"
+                        placeholder="Enter your full name"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="registerEmail">Email Address</label>
+
+                    <input
+                        type="email"
+                        class="form-control"
+                        id="registerEmail"
+                        placeholder="Enter your email"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="registerPassword">Password</label>
+
+                    <input
+                        type="password"
+                        class="form-control"
+                        id="registerPassword"
+                        placeholder="Minimum 6 characters"
+                        minlength="6"
+                        required>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirmPassword">Confirm Password</label>
+
+                    <input
+                        type="password"
+                        class="form-control"
+                        id="confirmPassword"
+                        placeholder="Enter password again"
+                        minlength="6"
+                        required>
+                </div>
+
+                <p id="registerMessage" aria-live="polite"></p>
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    id="registerSubmit"
+                    style="width:100%">
+                    Create Account
+                </button>
+
+                <p style="margin-top:18px; font-size:13px;">
+                    Already have an account?
+                    <a href="#" id="showLogin" style="color:#4968f5;">
+                        Login
+                    </a>
+                </p>
+
+            </form>
+
+        </div>
+    </div>
+
+
+    <!-- SUPABASE AND JAVASCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+
+</body>
+</html>

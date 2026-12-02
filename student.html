@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | LearnHub</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="index.html" class="logo">LearnHub</a>
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <button class="btn btn-outline" data-logout>Logout</button>
+    </div>
+</nav>
+
+<main class="dashboard-layout">
+    <aside class="sidebar">
+        <h3>Student Panel</h3>
+        <a href="#overview">Overview</a>
+        <a href="#available">Available Courses</a>
+        <a href="#enrolled">My Courses</a>
+    </aside>
+
+    <section class="dashboard-main">
+
+        <div id="overview">
+            <h1>Student Dashboard</h1>
+            <p id="studentWelcome">Welcome to LearnHub!</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="panel">
+                <h3>Available Courses</h3>
+                <h2 id="availableCount">0</h2>
+            </div>
+
+            <div class="panel">
+                <h3>Enrolled Courses</h3>
+                <h2 id="enrolledCount">0</h2>
+            </div>
+
+            <div class="panel">
+                <h3>Ongoing Courses</h3>
+                <h2 id="ongoingCount">0</h2>
+            </div>
+        </div>
+
+        <section class="panel" id="available">
+            <h2>Available Courses</h2>
+            <p>Explore courses and enroll to begin learning.</p>
+            <div class="course-grid" id="availableCourses">
+                Loading courses...
+            </div>
+        </section>
+
+        <section class="panel" id="enrolled">
+            <h2>My Enrolled Courses</h2>
+            <div class="course-grid" id="myCourses">
+                Loading your courses...
+            </div>
+        </section>
+
+    </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/student.js"></script>
+
+</body>
+</html>

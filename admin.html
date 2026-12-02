@@ -1,0 +1,151 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | LearnHub</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="index.html" class="logo">LearnHub</a>
+
+    <div class="nav-links">
+        <a href="index.html">Home</a>
+        <button class="btn btn-outline" data-logout>Logout</button>
+    </div>
+</nav>
+
+<main class="dashboard-layout">
+
+    <aside class="sidebar">
+        <h3>Admin Panel</h3>
+        <a href="#overview">Overview</a>
+        <a href="#users">Registered Users</a>
+        <a href="#courses">All Courses</a>
+        <a href="#enrollments">Enrollments</a>
+    </aside>
+
+    <section class="dashboard-main">
+
+        <section id="overview">
+            <h1>Admin Dashboard</h1>
+            <p id="adminWelcome">Welcome, Administrator!</p>
+        </section>
+
+        <div class="stats-grid">
+
+            <div class="panel">
+                <h3>Total Users</h3>
+                <h2 id="totalUsers">0</h2>
+            </div>
+
+            <div class="panel">
+                <h3>Students</h3>
+                <h2 id="totalStudents">0</h2>
+            </div>
+
+            <div class="panel">
+                <h3>Mentors</h3>
+                <h2 id="totalMentors">0</h2>
+            </div>
+
+            <div class="panel">
+                <h3>Total Enrollments</h3>
+                <h2 id="totalEnrollments">0</h2>
+            </div>
+
+        </div>
+
+        <section class="panel" id="users">
+            <h2>Registered Users</h2>
+
+            <input
+                type="search"
+                id="userSearch"
+                class="form-control"
+                placeholder="Search users by name or email..."
+            >
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Joined</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminUserTable">
+                        <tr><td colspan="4">Loading users...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="courses">
+            <h2>All Courses</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Course</th>
+                            <th>Duration</th>
+                            <th>Price</th>
+                            <th>Start Date</th>
+                            <th>End Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminCourseTable">
+                        <tr><td colspan="5">Loading courses...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel" id="enrollments">
+            <h2>All Enrollments</h2>
+
+            <input
+                type="search"
+                id="enrollmentSearch"
+                class="form-control"
+                placeholder="Search by student or course..."
+            >
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Email</th>
+                            <th>Course</th>
+                            <th>Price</th>
+                            <th>Enrolled Date</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminEnrollmentTable">
+                        <tr><td colspan="5">Loading enrollments...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/admin.js"></script>
+
+</body>
+</html>
