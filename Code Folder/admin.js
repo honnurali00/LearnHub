@@ -1,229 +1,233 @@
 
-document.addEventListener("DOMContentLoaded", async () => {
-    let accounts = [];
-    let enrollments = [];
+/* =====================================
+   LEARNHUB - ADMIN DASHBOARD
+   Original ZIP database structure
+===================================== */
 
-    const accountTable = document.getElementById("adminAccountTable");
-    const enrollmentTable = document.getElementById("adminEnrollmentTable");
+let adminSession = null;
+let adminProfiles = [];
+let adminEnrollments = [];
+let adminCourses = [];
 
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[char]);
+async function startAdminPage() {
+    try {
+        adminSession = await requireRole("admin");
+        if (!adminSession) return;
+
+        document.getElementById("refreshAdmin")
+            ?.addEventListener("click", loadAdminPage);
+
+        document.getElementById("accountSearch")
+            ?.addEventListener("input", renderAdminUsers);
+
+        document.getElementById("roleFilter")
+            ?.addEventListener("change", renderAdminUsers);
+
+        document.getElementById("enrollmentSearch")
+            ?.addEventListener("input", renderAdminEnrollments);
+
+        await loadAdminPage();
+
+    } catch (error) {
+        console.error("Admin dashboard error:", error);
+        showAdminError(error.message);
+    }
+}
+
+function showAdminError(message) {
+    const users = document.getElementById("adminUsers");
+    const enrollments = document.getElementById("adminEnrollmentRows");
+
+    if (users) {
+        users.innerHTML = `
+            <tr><td colspan="4">
+                Error loading users: ${safeText(message)}
+            </td></tr>`;
     }
 
-    async function loadDashboard() {
-        if (!window.db) throw new Error("Supabase connection unavailable.");
-
-        const { data: { user }, error } = await db.auth.getUser();
-
-        if (error || !user) {
-            location.replace("index.html");
-            return;
-        }
-
-        const profile = await getMyProfile(user);
-
-        if (String(profile.role).toLowerCase() !== "admin") {
-            location.replace(pageForRole(profile.role));
-            return;
-        }
-
-        document.getElementById("adminName").textContent =
-            profile.full_name || user.email;
-
-        await Promise.all([
-            loadAccounts(),
-            loadEnrollments()
-        ]);
+    if (enrollments) {
+        enrollments.innerHTML = `
+            <tr><td colspan="5">
+                Error loading enrollments.
+            </td></tr>`;
     }
+}
 
-    async function loadAccounts() {
-        const { data, error } = await db
-            .from("profiles")
-            .select("id, full_name, email, role")
-            .order("full_name");
+async function loadAdminPage() {
+    const refreshButton = document.getElementById("refreshAdmin");
 
-        if (error) throw error;
-
-        accounts = data || [];
-
-        const students = accounts.filter(a => a.role === "student").length;
-        const mentors = accounts.filter(a => a.role === "mentor").length;
-        const admins = accounts.filter(a => a.role === "admin").length;
-
-        document.getElementById("totalAccounts").textContent = accounts.length;
-        document.getElementById("totalStudents").textContent = students;
-        document.getElementById("totalMentors").textContent = mentors;
-        document.getElementById("totalAdmins").textContent = admins;
-
-        renderAccounts();
+    if (refreshButton) {
+        refreshButton.disabled = true;
+        refreshButton.textContent = "Loading...";
     }
-
-    function renderAccounts() {
-        const search = document.getElementById("accountSearch").value.toLowerCase();
-        const role = document.getElementById("roleFilter").value;
-
-        const filtered = accounts.filter(account => {
-            const matchesSearch =
-                (account.full_name || "").toLowerCase().includes(search) ||
-                (account.email || "").toLowerCase().includes(search);
-
-            const matchesRole = !role || account.role === role;
-
-            return matchesSearch && matchesRole;
-        });
-
-        if (!filtered.length) {
-            accountTable.innerHTML = `
-                <tr><td colspan="4">No matching accounts found.</td></tr>
-            `;
-            return;
-        }
-
-        accountTable.innerHTML = filtered.map(account => `
-            <tr>
-                <td>${escapeHTML(account.full_name || "—")}</td>
-                <td>${escapeHTML(account.email || "—")}</td>
-                <td>${escapeHTML(account.role)}</td>
-                <td>${escapeHTML(account.id)}</td>
-            </tr>
-        `).join("");
-    }
-
-    async function loadEnrollments() {
-        const { data, error } = await db
-            .from("enrollments")
-            .select("*")
-            .order("enrolled_at", { ascending: false });
-
-        if (error) throw error;
-
-        enrollments = data || [];
-
-        const studentIds = [...new Set(enrollments.map(item => item.student_id))];
-
-        let profiles = [];
-
-        if (studentIds.length) {
-            const { data: profileData, error: profileError } = await db
-                .from("profiles")
-                .select("id, full_name, email")
-                .in("id", studentIds);
-
-            if (profileError) throw profileError;
-            profiles = profileData || [];
-        }
-
-        const profileMap = Object.fromEntries(
-            profiles.map(profile => [profile.id, profile])
-        );
-
-        enrollments = enrollments.map(item => ({
-            ...item,
-            student: profileMap[item.student_id] || {}
-        }));
-
-        document.getElementById("totalEnrollments").textContent =
-            enrollments.length;
-
-        const totalRevenue = enrollments.reduce(
-            (sum, item) => sum + Number(item.course_price || 0),
-            0
-        );
-
-        document.getElementById("totalRevenue").textContent =
-            "₹" + totalRevenue.toLocaleString("en-IN");
-
-        renderEnrollments();
-        renderCourseStats();
-    }
-
-    function renderEnrollments() {
-        const search = document.getElementById("enrollmentSearch").value.toLowerCase();
-
-        const filtered = enrollments.filter(item => {
-            const student = item.student || {};
-
-            return (
-                (student.full_name || "").toLowerCase().includes(search) ||
-                (student.email || "").toLowerCase().includes(search) ||
-                (item.course_name || "").toLowerCase().includes(search)
-            );
-        });
-
-        if (!filtered.length) {
-            enrollmentTable.innerHTML = `
-                <tr><td colspan="5">No enrollment records found.</td></tr>
-            `;
-            return;
-        }
-
-        enrollmentTable.innerHTML = filtered.map(item => `
-            <tr>
-                <td>${escapeHTML(item.student.full_name || "Student")}</td>
-                <td>${escapeHTML(item.student.email || "—")}</td>
-                <td>${escapeHTML(item.course_name)}</td>
-                <td>${escapeHTML(new Date(item.enrolled_at).toLocaleDateString())}</td>
-                <td>₹${Number(item.course_price || 0).toLocaleString("en-IN")}</td>
-            </tr>
-        `).join("");
-    }
-
-    function renderCourseStats() {
-        const host = document.getElementById("adminCourseStats");
-
-        const courses = [
-            "HTML and CSS",
-            "Python Programming",
-            "Java Programming"
-        ];
-
-        host.innerHTML = courses.map(course => {
-            const count = enrollments.filter(
-                item => item.course_name === course
-            ).length;
-
-            const revenue = enrollments
-                .filter(item => item.course_name === course)
-                .reduce((sum, item) => sum + Number(item.course_price || 0), 0);
-
-            return `
-                <article class="stat-card">
-                    <div class="stat-icon">📘</div>
-                    <h3>${escapeHTML(course)}</h3>
-                    <p>Students enrolled</p>
-                    <h2>${count}</h2>
-                    <p>Recorded fees: ₹${revenue.toLocaleString("en-IN")}</p>
-                </article>
-            `;
-        }).join("");
-    }
-
-    document.getElementById("accountSearch")
-        .addEventListener("input", renderAccounts);
-
-    document.getElementById("roleFilter")
-        .addEventListener("change", renderAccounts);
-
-    document.getElementById("enrollmentSearch")
-        .addEventListener("input", renderEnrollments);
 
     try {
-        await loadDashboard();
+        const [profileResult, enrollmentResult, courseResult] =
+            await Promise.all([
+                db.from("profiles")
+                    .select("id, full_name, email, role")
+                    .order("full_name"),
+
+                db.from("enrollments")
+                    .select(
+                        "id, student_id, course_name, course_price, enrolled_at"
+                    )
+                    .order("enrolled_at", { ascending: false }),
+
+                db.from("courses")
+                    .select("course_name")
+                    .order("course_name")
+            ]);
+
+        if (profileResult.error) throw profileResult.error;
+        if (enrollmentResult.error) throw enrollmentResult.error;
+        if (courseResult.error) throw courseResult.error;
+
+        adminProfiles = profileResult.data || [];
+        adminEnrollments = enrollmentResult.data || [];
+        adminCourses = courseResult.data || [];
+
+        renderAdminStats();
+        renderAdminCourseTotals();
+        renderAdminUsers();
+        renderAdminEnrollments();
+
     } catch (error) {
-        console.error(error);
+        console.error("Admin data loading failed:", error);
+        showAdminError(error.message);
+        alert("Unable to load admin dashboard: " + error.message);
 
-        accountTable.innerHTML = `
-            <tr><td colspan="4">${escapeHTML(error.message)}</td></tr>
-        `;
-
-        enrollmentTable.innerHTML = `
-            <tr><td colspan="5">${escapeHTML(error.message)}</td></tr>
-        `;
+    } finally {
+        if (refreshButton) {
+            refreshButton.disabled = false;
+            refreshButton.textContent = "Refresh";
+        }
     }
-});
+}
+
+function getRoleCount(role) {
+    return adminProfiles.filter(profile =>
+        String(profile.role || "").toLowerCase() === role
+    ).length;
+}
+
+function renderAdminStats() {
+    document.getElementById("adminTotalUsers").textContent =
+        adminProfiles.length;
+
+    document.getElementById("adminStudents").textContent =
+        getRoleCount("student");
+
+    document.getElementById("adminMentors").textContent =
+        getRoleCount("mentor");
+
+    document.getElementById("adminAdmins").textContent =
+        getRoleCount("admin");
+
+    document.getElementById("adminEnrollmentsCount").textContent =
+        adminEnrollments.length;
+}
+
+function renderAdminCourseTotals() {
+    const host = document.getElementById("adminCourseTotals");
+
+    if (!adminCourses.length) {
+        host.innerHTML = `
+            <div class="empty-state">No courses found.</div>`;
+        return;
+    }
+
+    host.innerHTML = adminCourses.map(course => {
+        const count = adminEnrollments.filter(enrollment =>
+            enrollment.course_name === course.course_name
+        ).length;
+
+        return `
+            <article class="stat-card">
+                <span>${safeText(course.course_name)}</span>
+                <strong>${count} enrolled</strong>
+            </article>`;
+    }).join("");
+}
+
+function renderAdminUsers() {
+    const host = document.getElementById("adminUsers");
+
+    const term = document.getElementById("accountSearch")
+        .value.toLowerCase().trim();
+
+    const selectedRole = document.getElementById("roleFilter").value;
+
+    const rows = adminProfiles.filter(profile => {
+        const role = String(profile.role || "").toLowerCase();
+
+        const matchesRole =
+            !selectedRole || role === selectedRole;
+
+        const matchesSearch = [
+            profile.full_name,
+            profile.email,
+            profile.id
+        ].some(value =>
+            String(value || "").toLowerCase().includes(term)
+        );
+
+        return matchesRole && matchesSearch;
+    });
+
+    host.innerHTML = rows.length
+        ? rows.map(profile => `
+            <tr>
+                <td>${safeText(profile.full_name || "Unnamed")}</td>
+                <td>${safeText(profile.email || "Not available")}</td>
+                <td>
+                    <span class="role-tag ${safeText(
+                        String(profile.role || "").toLowerCase()
+                    )}">
+                        ${safeText(profile.role || "Unknown")}
+                    </span>
+                </td>
+                <td class="id-cell">${safeText(profile.id)}</td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="4">No matching accounts found.</td></tr>`;
+}
+
+function renderAdminEnrollments() {
+    const host = document.getElementById("adminEnrollmentRows");
+
+    const term = document.getElementById("enrollmentSearch")
+        .value.toLowerCase().trim();
+
+    const rows = adminEnrollments.map(enrollment => {
+        const profile = adminProfiles.find(item =>
+            item.id === enrollment.student_id
+        ) || {};
+
+        return { ...enrollment, profile };
+    }).filter(item => [
+        item.profile.full_name,
+        item.profile.email,
+        item.course_name
+    ].some(value =>
+        String(value || "").toLowerCase().includes(term)
+    ));
+
+    host.innerHTML = rows.length
+        ? rows.map(item => `
+            <tr>
+                <td>${safeText(item.profile.full_name || "Student")}</td>
+                <td>${safeText(item.profile.email || "Not available")}</td>
+                <td>${safeText(item.course_name)}</td>
+                <td>${formatDateTime(item.enrolled_at)}</td>
+                <td>
+                    ₹${Number(
+                        item.course_price || COURSE_PRICE
+                    ).toLocaleString("en-IN")}
+                </td>
+            </tr>
+        `).join("")
+        : `<tr><td colspan="5">No matching enrollments.</td></tr>`;
+}
+
+startAdminPage();

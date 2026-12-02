@@ -1,229 +1,266 @@
 
-document.addEventListener("DOMContentLoaded", async () => {
-    const enrolledHost = document.getElementById("enrolledCourses");
-    const availableHost = document.getElementById("availableCourseList");
-    const announcementHost = document.getElementById("studentAnnouncements");
+/* =====================================
+   LEARNHUB - STUDENT DASHBOARD
+   Uses the original ZIP database schema
+===================================== */
 
-    let currentUser = null;
-    let enrollments = [];
+let studentSession = null;
 
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, char => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#39;"
-        })[char]);
-    }
+async function startStudentPage() {
+    try {
+        studentSession = await requireRole("student");
+        if (!studentSession) return;
 
-    function showError(host, message) {
-        if (host) host.innerHTML = `<p class="form-message">${escapeHTML(message)}</p>`;
-    }
+        await loadStudentPage();
+    } catch (error) {
+        console.error("Student dashboard:", error);
+        const host = document.getElementById("studentCourses");
 
-    function courseSchedule(course) {
-        if (!course.start_at || !course.end_at) {
-            return `<p><strong>Schedule:</strong> Not announced yet</p>`;
+        if (host) {
+            host.innerHTML = `
+                <div class="empty-state">
+                    Unable to load dashboard: ${safeText(error.message)}
+                </div>`;
         }
-
-        const start = new Date(course.start_at);
-        const end = new Date(course.end_at);
-
-        return `
-            <p><strong>Starts:</strong> ${escapeHTML(start.toLocaleString())}</p>
-            <p><strong>Ends:</strong> ${escapeHTML(end.toLocaleString())}</p>
-        `;
     }
+}
 
-    function courseStatus(course) {
-        if (!course.start_at || !course.end_at) return "Schedule Pending";
+async function loadStudentPage() {
+    const [enrollResult, courseResult] = await Promise.all([
+        db.from("enrollments")
+            .select("id, student_id, course_name, course_price, enrolled_at")
+            .eq("student_id", studentSession.user.id)
+            .order("enrolled_at", { ascending: false }),
 
-        const now = new Date();
-        const start = new Date(course.start_at);
-        const end = new Date(course.end_at);
+        db.from("courses")
+            .select("course_name, start_at, end_at, announcement, updated_at")
+            .order("course_name")
+    ]);
 
-        if (now < start) return "Upcoming";
-        if (now > end) return "Completed";
-        return "Ongoing";
-    }
+    const myHost = document.getElementById("studentCourses");
+    const availHost = document.getElementById("availableCourses");
 
-    async function loadDashboard() {
-        if (!window.db) throw new Error("Supabase connection unavailable.");
+    if (enrollResult.error) throw enrollResult.error;
+    if (courseResult.error) throw courseResult.error;
 
-        const sessionResult = await db.auth.getUser();
-        const user = sessionResult.data.user;
+    const enrollments = enrollResult.data || [];
+    const courses = courseResult.data || [];
 
-        if (sessionResult.error || !user) {
-            location.replace("index.html");
-            return;
-        }
+    const enrolledNames = new Set(
+        enrollments.map(item => item.course_name)
+    );
 
-        const profile = await getMyProfile(user);
+    document.getElementById("myCount").textContent =
+        enrollments.length;
 
-        if (String(profile.role).toLowerCase() !== "student") {
-            location.replace(pageForRole(profile.role));
-            return;
-        }
+    document.getElementById("availableCount").textContent =
+        Math.max(0, COURSE_LIST.length - enrolledNames.size);
 
-        currentUser = user;
-        document.getElementById("studentName").textContent =
-            profile.full_name || user.email;
+    document.getElementById("learningStatus").textContent =
+        enrollments.length ? "Active" : "Ready";
 
-        await loadCourses();
-        await loadAnnouncements();
-    }
+    // MY ENROLLED COURSES
 
-    async function loadCourses() {
-        const [courseResult, enrollmentResult] = await Promise.all([
-            db.from("courses").select("*").order("name"),
-            db.from("enrollments").select("*").eq("student_id", currentUser.id)
-        ]);
+    if (!enrollments.length) {
+        myHost.innerHTML = `
+            <div class="empty-state full-span">
+                <h3>You haven't enrolled yet</h3>
+                <p>Choose a course below to begin learning.</p>
+                <a class="btn btn-primary" href="#available">
+                    Explore courses
+                </a>
+            </div>`;
+    } else {
+        myHost.innerHTML = enrollments.map(enrollment => {
+            const schedule = courses.find(
+                course => course.course_name === enrollment.course_name
+            ) || {};
 
-        if (courseResult.error) throw courseResult.error;
-        if (enrollmentResult.error) throw enrollmentResult.error;
-
-        const courses = courseResult.data || [];
-        enrollments = enrollmentResult.data || [];
-
-        document.getElementById("totalEnrolled").textContent = enrollments.length;
-
-        const joinedNames = new Set(enrollments.map(item => item.course_name));
-
-        const enrolledCourses = courses.filter(course =>
-            joinedNames.has(course.name)
-        );
-
-        const upcoming = enrolledCourses.filter(course =>
-            courseStatus(course) === "Upcoming"
-        ).length;
-
-        const completed = enrolledCourses.filter(course =>
-            courseStatus(course) === "Completed"
-        ).length;
-
-        document.getElementById("upcomingCourses").textContent = upcoming;
-        document.getElementById("completedCourses").textContent = completed;
-
-        renderEnrolled(enrolledCourses);
-        renderAvailable(courses.filter(course => !joinedNames.has(course.name)));
-    }
-
-    function renderEnrolled(courses) {
-        if (!courses.length) {
-            enrolledHost.innerHTML = `
-                <div class="course-card">
-                    <h3>No enrolled courses yet</h3>
-                    <p>Explore the available courses below and start learning.</p>
-                </div>
-            `;
-            return;
-        }
-
-        enrolledHost.innerHTML = courses.map(course => {
-            const enrollment = enrollments.find(
-                item => item.course_name === course.name
+            const status = courseStatus(
+                schedule.start_at,
+                schedule.end_at
             );
 
             return `
-                <article class="course-card">
-                    <div class="course-icon">📚</div>
-                    <span class="course-category">ENROLLED COURSE</span>
-                    <h3>${escapeHTML(course.name)}</h3>
-                    <p>${escapeHTML(course.description || "")}</p>
+                <article class="course-card enrolled-card">
+                    <div class="card-topline">
+                        <span class="status-pill ${status.toLowerCase()}">
+                            ${status}
+                        </span>
+                        <span class="course-category">ENROLLED</span>
+                    </div>
 
-                    <p><strong>Enrollment date:</strong>
-                    ${enrollment ? escapeHTML(new Date(enrollment.enrolled_at).toLocaleDateString()) : "—"}</p>
+                    <h3>${safeText(enrollment.course_name)}</h3>
 
-                    ${courseSchedule(course)}
+                    <p>
+                        Enrollment date:
+                        ${formatDateTime(enrollment.enrolled_at)}
+                    </p>
 
-                    <p><strong>Status:</strong> ${escapeHTML(courseStatus(course))}</p>
-                    <p><strong>Fee:</strong> ₹${Number(enrollment?.course_price || 2000).toLocaleString("en-IN")}</p>
-                </article>
-            `;
+                    <div class="schedule-box">
+                        <div>
+                            <small>Course starts</small>
+                            <strong>
+                                ${formatDateTime(schedule.start_at)}
+                            </strong>
+                        </div>
+
+                        <div>
+                            <small>Course ends</small>
+                            <strong>
+                                ${formatDateTime(schedule.end_at)}
+                            </strong>
+                        </div>
+                    </div>
+
+                    <p class="muted small">
+                        Fee recorded: ₹${Number(
+                            enrollment.course_price || COURSE_PRICE
+                        ).toLocaleString("en-IN")}
+                    </p>
+                </article>`;
         }).join("");
     }
 
-    function renderAvailable(courses) {
-        if (!courses.length) {
-            availableHost.innerHTML = `
-                <div class="course-card">
-                    <h3>All courses enrolled!</h3>
-                    <p>You have enrolled in every available course.</p>
-                </div>
-            `;
-            return;
-        }
+    // AVAILABLE COURSES
 
-        availableHost.innerHTML = courses.map(course => `
+    availHost.innerHTML = COURSE_LIST.map(course => {
+        const enrolled = enrolledNames.has(course.name);
+
+        return `
             <article class="course-card">
-                <div class="course-icon">🎓</div>
-                <span class="course-category">AVAILABLE COURSE</span>
-                <h3>${escapeHTML(course.name)}</h3>
-                <p>${escapeHTML(course.description || "")}</p>
-                <p><strong>Duration:</strong> ${escapeHTML(course.duration || "Not specified")}</p>
-                <p class="course-price">₹${Number(course.price || 2000).toLocaleString("en-IN")}</p>
-                <button type="button" class="btn btn-primary btn-block enroll-btn"
-                    data-course="${escapeHTML(course.name)}">
-                    Enroll Now →
-                </button>
-            </article>
-        `).join("");
+                <div class="course-icon">${course.icon}</div>
 
-        availableHost.querySelectorAll(".enroll-btn").forEach(button => {
-            button.addEventListener("click", () => enrollCourse(button.dataset.course));
+                <span class="course-category">
+                    ${safeText(course.category)}
+                </span>
+
+                <h3>${safeText(course.name)}</h3>
+
+                <p>${safeText(course.description)}</p>
+
+                <span class="course-duration">
+                    ${safeText(course.duration)}
+                </span>
+
+                <div class="course-price">
+                    ₹${COURSE_PRICE.toLocaleString("en-IN")}
+                </div>
+
+                ${
+                    enrolled
+                    ? `<button class="btn btn-success btn-block" disabled>
+                        Already enrolled ✓
+                       </button>`
+                    : `<button class="btn btn-primary btn-block enroll-btn"
+                        data-course="${safeText(course.name)}">
+                        Enroll now →
+                       </button>`
+                }
+            </article>`;
+    }).join("");
+
+    availHost.querySelectorAll(".enroll-btn").forEach(button => {
+        button.addEventListener("click", () => {
+            enrollInCourse(button.dataset.course, button);
         });
+    });
+
+    // ANNOUNCEMENTS
+
+    await loadStudentAnnouncements(enrolledNames);
+}
+
+async function enrollInCourse(courseName, button) {
+    const course = COURSE_LIST.find(
+        item => item.name === courseName
+    );
+
+    if (!course) {
+        alert("Course not found.");
+        return;
     }
 
-    async function enrollCourse(courseName) {
-        if (!confirm(`Enroll in ${courseName} for ₹2,000?`)) return;
+    const confirmed = confirm(
+        `Confirm enrollment in ${courseName} for ₹${COURSE_PRICE.toLocaleString("en-IN")}?\n\n` +
+        "This records enrollment only; online payment is not enabled."
+    );
 
-        try {
-            const { error } = await db.from("enrollments").insert({
-                student_id: currentUser.id,
-                course_name: courseName,
-                course_price: 2000
-            });
+    if (!confirmed) return;
 
-            if (error) throw error;
-
-            alert("Successfully enrolled!");
-            await loadCourses();
-
-        } catch (error) {
-            alert("Enrollment failed: " + error.message);
-        }
-    }
-
-    async function loadAnnouncements() {
-        const { data, error } = await db
-            .from("announcements")
-            .select("*")
-            .order("created_at", { ascending: false });
-
-        if (error) {
-            announcementHost.innerHTML = "<p>No announcements available.</p>";
-            return;
-        }
-
-        if (!data || !data.length) {
-            announcementHost.innerHTML = "<p>No announcements yet.</p>";
-            return;
-        }
-
-        announcementHost.innerHTML = data.map(item => `
-            <article class="announcement-item">
-                <h3>${escapeHTML(item.course_name)}</h3>
-                <p>${escapeHTML(item.message)}</p>
-                <small>${escapeHTML(new Date(item.created_at).toLocaleString())}</small>
-            </article>
-        `).join("");
-    }
+    button.disabled = true;
+    button.textContent = "Enrolling...";
 
     try {
-        await loadDashboard();
+        const { error } = await db.from("enrollments").insert({
+            student_id: studentSession.user.id,
+            course_name: courseName,
+            course_price: COURSE_PRICE
+        });
+
+        if (error) {
+            if (error.code === "23505") {
+                throw new Error("You are already enrolled in this course.");
+            }
+            throw error;
+        }
+
+        alert("Enrollment successful!");
+        await loadStudentPage();
+
     } catch (error) {
-        console.error(error);
-        showError(enrolledHost, error.message);
-        showError(availableHost, error.message);
+        alert("Enrollment failed: " + error.message);
+        button.disabled = false;
+        button.textContent = "Enroll now →";
     }
-});
+}
+
+async function loadStudentAnnouncements(enrolledNames) {
+    const host = document.getElementById("studentAnnouncements");
+
+    const courseNames = [...enrolledNames];
+
+    if (!courseNames.length) {
+        host.innerHTML = `
+            <div class="empty-state">
+                Enroll in a course to receive mentor announcements.
+            </div>`;
+        return;
+    }
+
+    const { data, error } = await db
+        .from("courses")
+        .select("course_name, announcement, updated_at")
+        .in("course_name", courseNames);
+
+    if (error) {
+        host.innerHTML = `
+            <div class="empty-state">
+                Could not load announcements:
+                ${safeText(error.message)}
+            </div>`;
+        return;
+    }
+
+    const announcements = (data || []).filter(
+        course => course.announcement &&
+                  course.announcement.trim() !== ""
+    );
+
+    host.innerHTML = announcements.length
+        ? announcements.map(course => `
+            <article class="announcement-card">
+                <strong>${safeText(course.course_name)}</strong>
+                <p>${safeText(course.announcement)}</p>
+                <small>
+                    Updated ${formatDateTime(course.updated_at)}
+                </small>
+            </article>
+        `).join("")
+        : `
+            <div class="empty-state">
+                No announcements for your enrolled courses yet.
+            </div>`;
+}
+
+startStudentPage();

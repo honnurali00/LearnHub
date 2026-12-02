@@ -1,10 +1,22 @@
 
-document.addEventListener("DOMContentLoaded", async () => {
-    let currentUser = null;
-    let allEnrollments = [];
+/* =====================================
+   LEARNHUB - MENTOR DASHBOARD
+===================================== */
 
-    const courseHost = document.getElementById("mentorCourses");
-    const studentTable = document.getElementById("mentorStudentTable");
+document.addEventListener("DOMContentLoaded", async () => {
+    const $ = id => document.getElementById(id);
+    const client = window.db;
+
+    if (!client) {
+        alert("Database connection failed.");
+        return;
+    }
+
+    let currentUser = null;
+    let courses = [];
+    let enrollments = [];
+
+    const COURSE_LIST = window.COURSE_LIST || [];
 
     function escapeHTML(value) {
         return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -12,261 +24,384 @@ document.addEventListener("DOMContentLoaded", async () => {
             "<": "&lt;",
             ">": "&gt;",
             '"': "&quot;",
-            "'": "&#39;"
+            "'": "&#039;"
         })[char]);
     }
 
-    async function loadDashboard() {
-        if (!window.db) throw new Error("Supabase connection unavailable.");
+    function formatDate(value) {
+        if (!value) return "Not scheduled";
 
-        const { data: { user }, error } = await db.auth.getUser();
+        const date = new Date(value);
 
-        if (error || !user) {
-            location.replace("index.html");
-            return;
-        }
+        if (Number.isNaN(date.getTime())) return "Not scheduled";
 
-        const profile = await getMyProfile(user);
-
-        if (String(profile.role).toLowerCase() !== "mentor") {
-            location.replace(pageForRole(profile.role));
-            return;
-        }
-
-        currentUser = user;
-
-        document.getElementById("mentorName").textContent =
-            profile.full_name || user.email;
-
-        await loadCourses();
-        await loadStudents();
-        await loadAnnouncements();
-    }
-
-    async function loadCourses() {
-        const { data, error } = await db
-            .from("courses")
-            .select("*")
-            .order("name");
-
-        if (error) throw error;
-
-        const courses = data || [];
-
-        document.getElementById("mentorCourseCount").textContent = courses.length;
-
-        courseHost.innerHTML = courses.map(course => `
-            <article class="course-card">
-                <span class="course-category">COURSE MANAGEMENT</span>
-                <h3>${escapeHTML(course.name)}</h3>
-                <p>${escapeHTML(course.description || "")}</p>
-
-                <form class="schedule-form" data-course="${escapeHTML(course.id)}">
-                    <label>Course Start Date & Time</label>
-                    <input type="datetime-local" name="start_at"
-                        value="${course.start_at ? escapeHTML(toLocalInput(course.start_at)) : ""}"
-                        required>
-
-                    <label>Course End Date & Time</label>
-                    <input type="datetime-local" name="end_at"
-                        value="${course.end_at ? escapeHTML(toLocalInput(course.end_at)) : ""}"
-                        required>
-
-                    <button type="submit" class="btn btn-primary btn-block">
-                        Save Schedule
-                    </button>
-
-                    <p class="form-message"></p>
-                </form>
-            </article>
-        `).join("");
-
-        courseHost.querySelectorAll(".schedule-form").forEach(form => {
-            form.addEventListener("submit", saveSchedule);
+        return date.toLocaleDateString("en-IN", {
+            day: "numeric",
+            month: "short",
+            year: "numeric"
         });
     }
 
-    function toLocalInput(value) {
-        const date = new Date(value);
-        const offset = date.getTimezoneOffset() * 60000;
-        return new Date(date.getTime() - offset).toISOString().slice(0, 16);
-    }
+    function showMessage(elementId, message, success = false) {
+        const element = $(elementId);
 
-    async function saveSchedule(event) {
-        event.preventDefault();
-
-        const form = event.currentTarget;
-        const courseId = form.dataset.course;
-        const startValue = form.elements.start_at.value;
-        const endValue = form.elements.end_at.value;
-        const message = form.querySelector(".form-message");
-
-        const start = new Date(startValue);
-        const end = new Date(endValue);
-
-        if (end <= start) {
-            message.textContent = "End date must be after start date.";
+        if (!element) {
+            alert(message);
             return;
         }
 
-        const button = form.querySelector("button");
-        button.disabled = true;
-        button.textContent = "Saving...";
-
-        try {
-            const { error } = await db
-                .from("courses")
-                .update({
-                    start_at: start.toISOString(),
-                    end_at: end.toISOString()
-                })
-                .eq("id", courseId);
-
-            if (error) throw error;
-
-            message.textContent = "Schedule updated successfully!";
-            message.className = "form-message success";
-
-        } catch (error) {
-            message.textContent = error.message;
-            message.className = "form-message";
-        } finally {
-            button.disabled = false;
-            button.textContent = "Save Schedule";
-        }
+        element.textContent = message;
+        element.style.color = success ? "green" : "red";
     }
 
-    async function loadStudents() {
-        const { data: enrollments, error } = await db
+    async function checkMentor() {
+        const { data, error } = await client.auth.getUser();
+
+        if (error || !data.user) {
+            window.location.replace("index.html");
+            return false;
+        }
+
+        currentUser = data.user;
+
+        const profile = await window.getMyProfile(currentUser);
+
+        if (String(profile.role).toLowerCase() !== "mentor") {
+            window.location.replace(window.pageForRole(profile.role));
+            return false;
+        }
+
+        if ($("mentorName")) {
+            $("mentorName").textContent =
+                profile.full_name || currentUser.email;
+        }
+
+        return true;
+    }
+
+    async function loadCourses() {
+        const container = $("mentorCourses");
+        if (!container) return;
+
+        container.innerHTML = "<p>Loading courses...</p>";
+
+        const { data, error } = await client
+            .from("courses")
+            .select("*")
+            .order("course_name");
+
+        if (error) {
+            container.innerHTML = "<p>Unable to load courses.</p>";
+            console.error(error);
+            return;
+        }
+
+        courses = COURSE_LIST.map(item => {
+            const saved = (data || []).find(
+                course => course.course_name === item.name
+            );
+
+            return {
+                ...item,
+                start_at: saved?.start_at || "",
+                end_at: saved?.end_at || ""
+            };
+        });
+
+        container.innerHTML = "";
+
+        courses.forEach(course => {
+            const card = document.createElement("div");
+            card.className = "course-card";
+
+            card.innerHTML = `
+                <div class="course-icon">${escapeHTML(course.icon || "📘")}</div>
+                <h3>${escapeHTML(course.name)}</h3>
+                <p>${escapeHTML(course.description)}</p>
+                <p><strong>Duration:</strong> ${escapeHTML(course.duration)}</p>
+
+                <label>Course start date</label>
+                <input type="date" class="course-start"
+                    value="${course.start_at ? course.start_at.slice(0, 10) : ""}">
+
+                <label>Course end date</label>
+                <input type="date" class="course-end"
+                    value="${course.end_at ? course.end_at.slice(0, 10) : ""}">
+
+                <button class="btn btn-primary save-schedule" type="button">
+                    Save Schedule
+                </button>
+            `;
+
+            card.querySelector(".save-schedule").addEventListener("click", async () => {
+                const start = card.querySelector(".course-start").value;
+                const end = card.querySelector(".course-end").value;
+
+                if (!start || !end) {
+                    showMessage("mentorMessage", "Enter both course dates.");
+                    return;
+                }
+
+                if (end < start) {
+                    showMessage("mentorMessage", "End date cannot be before start date.");
+                    return;
+                }
+
+                const button = card.querySelector(".save-schedule");
+                button.disabled = true;
+                button.textContent = "Saving...";
+
+                const { error } = await client
+                    .from("courses")
+                    .update({
+                        start_at: start,
+                        end_at: end,
+                        updated_by: currentUser.id,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq("course_name", course.name);
+
+                button.disabled = false;
+                button.textContent = "Save Schedule";
+
+                if (error) {
+                    showMessage("mentorMessage", error.message);
+                    console.error(error);
+                    return;
+                }
+
+                showMessage(
+                    "mentorMessage",
+                    "Course schedule updated successfully!",
+                    true
+                );
+
+                await loadCourses();
+            });
+
+            container.appendChild(card);
+        });
+
+        updateCourseFilter();
+    }
+
+    async function loadEnrollments() {
+        const container = $("mentorStudents");
+        if (!container) return;
+
+        container.innerHTML = "<p>Loading students...</p>";
+
+        const { data, error } = await client
             .from("enrollments")
             .select("*")
             .order("enrolled_at", { ascending: false });
 
-        if (error) throw error;
+        if (error) {
+            container.innerHTML = "<p>Unable to load students.</p>";
+            console.error(error);
+            return;
+        }
 
-        allEnrollments = enrollments || [];
+        enrollments = data || [];
 
-        const studentIds = [...new Set(allEnrollments.map(item => item.student_id))];
+        const studentIds = [...new Set(
+            enrollments.map(item => item.student_id)
+        )];
 
         let profiles = [];
 
         if (studentIds.length) {
-            const { data, error: profileError } = await db
+            const result = await client
                 .from("profiles")
                 .select("id, full_name, email")
                 .in("id", studentIds);
 
-            if (profileError) throw profileError;
-            profiles = data || [];
+            if (result.error) {
+                container.innerHTML = "<p>Unable to load student profiles.</p>";
+                console.error(result.error);
+                return;
+            }
+
+            profiles = result.data || [];
         }
 
-        const profileMap = Object.fromEntries(
-            profiles.map(profile => [profile.id, profile])
-        );
+        container.innerHTML = "";
 
-        allEnrollments = allEnrollments.map(item => ({
-            ...item,
-            student: profileMap[item.student_id] || {}
-        }));
+        if (!enrollments.length) {
+            container.innerHTML = "<p>No students have enrolled yet.</p>";
+        }
 
-        document.getElementById("mentorStudentCount").textContent =
-            allEnrollments.length;
+        enrollments.forEach(enrollment => {
+            const student = profiles.find(
+                profile => profile.id === enrollment.student_id
+            );
 
-        renderStudents();
-    }
+            const row = document.createElement("div");
+            row.className = "student-row";
 
-    function renderStudents() {
-        const search = document.getElementById("studentSearch").value.toLowerCase();
-        const course = document.getElementById("courseFilter").value;
+            row.innerHTML = `
+                <div>
+                    <strong>${escapeHTML(student?.full_name || "Student")}</strong>
+                    <p>${escapeHTML(student?.email || "")}</p>
+                </div>
+                <div>
+                    <strong>${escapeHTML(enrollment.course_name)}</strong>
+                    <p>Enrolled: ${formatDate(enrollment.enrolled_at)}</p>
+                </div>
+                <div>₹${Number(enrollment.course_price || 2000)}</div>
+            `;
 
-        const filtered = allEnrollments.filter(item => {
-            const student = item.student || {};
-
-            const matchesSearch =
-                (student.full_name || "").toLowerCase().includes(search) ||
-                (student.email || "").toLowerCase().includes(search);
-
-            const matchesCourse = !course || item.course_name === course;
-
-            return matchesSearch && matchesCourse;
+            container.appendChild(row);
         });
 
-        if (!filtered.length) {
-            studentTable.innerHTML = `
-                <tr><td colspan="5">No matching students found.</td></tr>
-            `;
+        if ($("mentorStudentCount")) {
+            $("mentorStudentCount").textContent = studentIds.length;
+        }
+
+        if ($("mentorEnrollmentCount")) {
+            $("mentorEnrollmentCount").textContent = enrollments.length;
+        }
+
+        updateCourseFilter();
+    }
+
+    function updateCourseFilter() {
+        const filter = $("studentCourseFilter");
+        if (!filter) return;
+
+        const selected = filter.value;
+
+        filter.innerHTML = '<option value="">All Courses</option>';
+
+        COURSE_LIST.forEach(course => {
+            const option = document.createElement("option");
+            option.value = course.name;
+            option.textContent = course.name;
+            filter.appendChild(option);
+        });
+
+        filter.value = selected;
+    }
+
+    function filterStudents() {
+        const container = $("mentorStudents");
+        if (!container) return;
+
+        const search = ($("studentSearch")?.value || "").toLowerCase();
+        const courseFilter = $("studentCourseFilter")?.value || "";
+
+        Array.from(container.children).forEach(row => {
+            const matchesSearch = row.textContent.toLowerCase().includes(search);
+            const matchesCourse =
+                !courseFilter || row.textContent.includes(courseFilter);
+
+            row.style.display =
+                matchesSearch && matchesCourse ? "" : "none";
+        });
+    }
+
+    async function publishAnnouncement(event) {
+        event.preventDefault();
+
+        const courseName = $("announcementCourse")?.value;
+        const message = $("announcementMessage")?.value.trim();
+
+        if (!courseName || !message) {
+            showMessage("announcementStatus", "Complete all announcement fields.");
             return;
         }
 
-        studentTable.innerHTML = filtered.map(item => `
-            <tr>
-                <td>${escapeHTML(item.student.full_name || "Student")}</td>
-                <td>${escapeHTML(item.student.email || "—")}</td>
-                <td>${escapeHTML(item.course_name)}</td>
-                <td>${escapeHTML(new Date(item.enrolled_at).toLocaleDateString())}</td>
-                <td>₹${Number(item.course_price || 0).toLocaleString("en-IN")}</td>
-            </tr>
-        `).join("");
-    }
+        const button = $("publishAnnouncement");
+        if (button) {
+            button.disabled = true;
+            button.textContent = "Publishing...";
+        }
 
-    document.getElementById("studentSearch")
-        .addEventListener("input", renderStudents);
-
-    document.getElementById("courseFilter")
-        .addEventListener("change", renderStudents);
-
-    async function loadAnnouncements() {
-        const { count, error } = await db
+        const { error } = await client
             .from("announcements")
-            .select("*", { count: "exact", head: true });
-
-        if (error) throw error;
-
-        document.getElementById("mentorAnnouncementCount").textContent = count || 0;
-    }
-
-    document.getElementById("announcementForm").addEventListener("submit", async event => {
-        event.preventDefault();
-
-        const form = event.currentTarget;
-        const message = document.getElementById("announcementMessage");
-        const button = form.querySelector("button");
-
-        button.disabled = true;
-        button.textContent = "Publishing...";
-
-        try {
-            const courseName = document.getElementById("announcementCourse").value;
-            const announcement = document.getElementById("announcementText").value.trim();
-
-            const { error } = await db.from("announcements").insert({
+            .insert({
                 course_name: courseName,
-                message: announcement,
+                message: message,
                 mentor_id: currentUser.id
             });
 
-            if (error) throw error;
-
-            message.textContent = "Announcement published!";
-            message.className = "form-message success";
-
-            form.reset();
-            await loadAnnouncements();
-
-        } catch (error) {
-            message.textContent = error.message;
-            message.className = "form-message";
-        } finally {
+        if (button) {
             button.disabled = false;
-            button.textContent = "Publish Announcement →";
+            button.textContent = "Publish Announcement";
         }
+
+        if (error) {
+            showMessage("announcementStatus", error.message);
+            console.error(error);
+            return;
+        }
+
+        $("announcementMessage").value = "";
+
+        showMessage(
+            "announcementStatus",
+            "Announcement published successfully!",
+            true
+        );
+
+        await loadAnnouncements();
+    }
+
+    async function loadAnnouncements() {
+        const container = $("mentorAnnouncements");
+        if (!container) return;
+
+        const { data, error } = await client
+            .from("announcements")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            container.innerHTML = "<p>Unable to load announcements.</p>";
+            console.error(error);
+            return;
+        }
+
+        container.innerHTML = "";
+
+        if (!data || !data.length) {
+            container.innerHTML = "<p>No announcements published yet.</p>";
+            return;
+        }
+
+        data.forEach(item => {
+            const card = document.createElement("div");
+            card.className = "announcement-card";
+
+            card.innerHTML = `
+                <h3>${escapeHTML(item.course_name)}</h3>
+                <p>${escapeHTML(item.message)}</p>
+                <small>${formatDate(item.created_at)}</small>
+            `;
+
+            container.appendChild(card);
+        });
+    }
+
+    $("announcementForm")?.addEventListener("submit", publishAnnouncement);
+    $("studentSearch")?.addEventListener("input", filterStudents);
+    $("studentCourseFilter")?.addEventListener("change", filterStudents);
+
+    $("logoutBtn")?.addEventListener("click", async () => {
+        await window.logout();
     });
 
     try {
-        await loadDashboard();
+        const allowed = await checkMentor();
+
+        if (!allowed) return;
+
+        await loadCourses();
+        await loadEnrollments();
+        await loadAnnouncements();
+
     } catch (error) {
         console.error(error);
-        courseHost.innerHTML =
-            `<p class="form-message">${escapeHTML(error.message)}</p>`;
+        showMessage("mentorMessage", error.message || "Something went wrong.");
     }
 });

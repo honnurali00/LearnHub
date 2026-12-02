@@ -1,17 +1,27 @@
 
+/* =====================================
+   LEARNHUB - HOME PAGE
+   Login and Registration
+===================================== */
+
 document.addEventListener("DOMContentLoaded", () => {
+
     const modal = document.getElementById("authModal");
     const loginForm = document.getElementById("loginForm");
     const registerForm = document.getElementById("registerForm");
 
     if (!modal || !loginForm || !registerForm) {
-        console.error("Login HTML elements not found.");
+        console.error("LearnHub: Login modal or forms not found.");
         return;
     }
 
-    // -----------------------------
-    // MODAL FUNCTIONS
-    // -----------------------------
+    function showMessage(id, text, type = "error") {
+        const element = document.getElementById(id);
+        if (!element) return;
+
+        element.textContent = text;
+        element.className = "form-message " + type;
+    }
 
     function openModal(role = "student") {
         document.getElementById("loginRole").value = role;
@@ -35,119 +45,35 @@ document.addEventListener("DOMContentLoaded", () => {
         loginForm.classList.toggle("hidden", !isLogin);
         registerForm.classList.toggle("hidden", isLogin);
 
-        document.getElementById("loginTab").classList.toggle("active", isLogin);
-        document.getElementById("registerTab").classList.toggle("active", !isLogin);
+        document.getElementById("loginTab")
+            .classList.toggle("active", isLogin);
+
+        document.getElementById("registerTab")
+            .classList.toggle("active", !isLogin);
     }
 
-    function showMessage(id, message, type = "error") {
-        const element = document.getElementById(id);
-
-        if (!element) return;
-
-        element.textContent = message;
-        element.className = "form-message " + type;
-    }
-
-    // -----------------------------
-    // OPEN LOGIN BUTTONS
-    // -----------------------------
-
-    document.getElementById("openLogin")?.addEventListener("click", () => {
-        openModal("student");
-    });
-
-    document.querySelectorAll(".role-login").forEach(button => {
-        button.addEventListener("click", () => {
-            openModal(button.dataset.role);
-        });
-    });
-
-    // -----------------------------
-    // CLOSE MODAL
-    // -----------------------------
-
-    document.getElementById("closeModal")?.addEventListener("click", closeModal);
-
-    modal.addEventListener("click", event => {
-        if (event.target === modal) {
-            closeModal();
-        }
-    });
-
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-            closeModal();
-        }
-    });
-
-    // -----------------------------
-    // SWITCH LOGIN / REGISTER
-    // -----------------------------
-
-    document.getElementById("loginTab")?.addEventListener("click", () => {
-        switchForm("login");
-    });
-
-    document.getElementById("registerTab")?.addEventListener("click", () => {
-        switchForm("register");
-    });
-
-    document.getElementById("showRegister")?.addEventListener("click", event => {
-        event.preventDefault();
-        switchForm("register");
-    });
-
-    document.getElementById("showLogin")?.addEventListener("click", event => {
-        event.preventDefault();
-        switchForm("login");
-    });
-
-    // -----------------------------
-    // SHOW / HIDE PASSWORD
-    // -----------------------------
-
-    document.querySelectorAll(".password-toggle").forEach(button => {
-        button.addEventListener("click", () => {
-            const input = document.getElementById(button.dataset.target);
-
-            if (!input) return;
-
-            input.type = input.type === "password" ? "text" : "password";
-
-            button.textContent =
-                input.type === "password" ? "Show" : "Hide";
-        });
-    });
-
-    // -----------------------------
-    // DISPLAY HOME COURSES
-    // -----------------------------
+    /* HOME COURSE DISPLAY */
 
     function renderHomeCourses() {
         const host = document.getElementById("homeCourses");
+        if (!host) return;
 
-        if (!host || typeof COURSE_LIST === "undefined") return;
+        if (typeof COURSE_LIST === "undefined") {
+            host.textContent = "Courses are currently unavailable.";
+            console.error("LearnHub: COURSE_LIST is not defined.");
+            return;
+        }
 
         host.innerHTML = COURSE_LIST.map(course => `
             <article class="course-card">
-                <div class="course-icon">${course.icon}</div>
-
-                <span class="course-category">
-                    ${course.category}
-                </span>
-
-                <h3>${course.name}</h3>
-
-                <p>${course.description}</p>
-
-                <span class="course-duration">
-                    ${course.duration}
-                </span>
-
+                <div class="course-icon">${safeText(course.icon || "📘")}</div>
+                <span class="course-category">${safeText(course.category || "")}</span>
+                <h3>${safeText(course.name)}</h3>
+                <p>${safeText(course.description || "")}</p>
+                <span class="course-duration">${safeText(course.duration || "")}</span>
                 <div class="course-price">
-                    ₹${COURSE_PRICE.toLocaleString("en-IN")}
+                    ₹${Number(COURSE_PRICE).toLocaleString("en-IN")}
                 </div>
-
                 <button type="button"
                     class="btn btn-dark btn-block home-enroll">
                     Login to enroll →
@@ -156,38 +82,82 @@ document.addEventListener("DOMContentLoaded", () => {
         `).join("");
 
         host.querySelectorAll(".home-enroll").forEach(button => {
-            button.addEventListener("click", () => {
-                openModal("student");
-            });
+            button.addEventListener("click", () => openModal("student"));
         });
     }
 
-    renderHomeCourses();
+    /* MODAL EVENTS */
 
-    // -----------------------------
-    // LOGIN
-    // -----------------------------
+    document.getElementById("openLogin")
+        ?.addEventListener("click", () => openModal("student"));
+
+    document.querySelectorAll(".role-login").forEach(button => {
+        button.addEventListener("click", () => {
+            openModal(button.dataset.role || "student");
+        });
+    });
+
+    document.getElementById("closeModal")
+        ?.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape") closeModal();
+    });
+
+    document.getElementById("loginTab")
+        ?.addEventListener("click", () => switchForm("login"));
+
+    document.getElementById("registerTab")
+        ?.addEventListener("click", () => switchForm("register"));
+
+    document.getElementById("showRegister")
+        ?.addEventListener("click", event => {
+            event.preventDefault();
+            switchForm("register");
+        });
+
+    document.getElementById("showLogin")
+        ?.addEventListener("click", event => {
+            event.preventDefault();
+            switchForm("login");
+        });
+
+    /* PASSWORD VISIBILITY */
+
+    document.querySelectorAll(".password-toggle").forEach(button => {
+        button.addEventListener("click", () => {
+            const input = document.getElementById(button.dataset.target);
+            if (!input) return;
+
+            input.type = input.type === "password" ? "text" : "password";
+            button.textContent = input.type === "password" ? "Show" : "Hide";
+        });
+    });
+
+    /* LOGIN */
 
     loginForm.addEventListener("submit", async event => {
         event.preventDefault();
 
         const button = document.getElementById("loginSubmit");
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        const selectedRole = document.getElementById("loginRole").value.toLowerCase();
 
         button.disabled = true;
         button.textContent = "Signing in...";
+        showMessage("loginMessage", "");
 
         try {
-            if (typeof db === "undefined" || !db) {
-                throw new Error(
-                    "Supabase connection unavailable. Check supabase.js."
-                );
+            if (!window.db) {
+                throw new Error("Supabase connection is unavailable. Check supabase.js.");
             }
 
-            const email = document.getElementById("loginEmail").value.trim();
-            const password = document.getElementById("loginPassword").value;
-            const selectedRole = document.getElementById("loginRole").value;
-
-            const { data, error } = await db.auth.signInWithPassword({
+            const { data, error } = await window.db.auth.signInWithPassword({
                 email,
                 password
             });
@@ -195,38 +165,28 @@ document.addEventListener("DOMContentLoaded", () => {
             if (error) throw error;
 
             const profile = await getMyProfile(data.user);
+            const actualRole = String(profile.role || "").toLowerCase();
 
-            if (!profile || !profile.role) {
-                await db.auth.signOut();
+            if (actualRole !== selectedRole) {
+                await window.db.auth.signOut();
 
                 throw new Error(
-                    "Your account profile was not found. Contact the administrator."
+                    "This account belongs to the " + actualRole +
+                    " portal. Please select the correct login."
                 );
             }
 
-            if (profile.role !== selectedRole) {
-                await db.auth.signOut();
-
-                throw new Error(
-                    "This account is registered as " +
-                    profile.role +
-                    ". Please select the correct login."
-                );
-            }
-
-            window.location.href = pageForRole(profile.role);
+            window.location.replace(pageForRole(actualRole));
 
         } catch (error) {
-            showMessage("loginMessage", error.message);
+            showMessage("loginMessage", error.message || "Login failed.");
         } finally {
             button.disabled = false;
             button.textContent = "Login →";
         }
     });
 
-    // -----------------------------
-    // STUDENT REGISTRATION
-    // -----------------------------
+    /* STUDENT REGISTRATION */
 
     registerForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -234,40 +194,35 @@ document.addEventListener("DOMContentLoaded", () => {
         const name = document.getElementById("registerName").value.trim();
         const email = document.getElementById("registerEmail").value.trim();
         const password = document.getElementById("registerPassword").value;
-        const confirm = document.getElementById("confirmPassword").value;
-
+        const confirmPassword = document.getElementById("confirmPassword").value;
         const button = document.getElementById("registerSubmit");
 
-        if (!name) {
-            return showMessage(
-                "registerMessage",
-                "Please enter your full name."
-            );
-        }
+        showMessage("registerMessage", "");
 
         if (password.length < 6) {
-            return showMessage(
-                "registerMessage",
-                "Password must contain at least 6 characters."
-            );
+            showMessage("registerMessage", "Password must contain at least 6 characters.");
+            return;
         }
 
-        if (password !== confirm) {
-            return showMessage(
-                "registerMessage",
-                "Passwords do not match."
-            );
+        if (password !== confirmPassword) {
+            showMessage("registerMessage", "Passwords do not match.");
+            return;
+        }
+
+        if (!name) {
+            showMessage("registerMessage", "Please enter your full name.");
+            return;
         }
 
         button.disabled = true;
         button.textContent = "Creating account...";
 
         try {
-            if (typeof db === "undefined" || !db) {
-                throw new Error("Supabase connection unavailable.");
+            if (!window.db) {
+                throw new Error("Supabase connection is unavailable. Check supabase.js.");
             }
 
-            const { data, error } = await db.auth.signUp({
+            const { data, error } = await window.db.auth.signUp({
                 email,
                 password,
                 options: {
@@ -279,40 +234,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (error) throw error;
 
-            // The Supabase database trigger creates the Student profile.
-            // Do NOT insert or upsert into profiles from this browser code.
-
             if (data.session && data.user) {
-                showMessage(
-                    "registerMessage",
-                    "Account created successfully! Opening your dashboard...",
-                    "success"
-                );
+                const profile = await getMyProfile(data.user);
 
-                window.location.href = "student.html";
+                if (String(profile.role || "").toLowerCase() !== "student") {
+                    throw new Error("New registrations must be student accounts.");
+                }
+
+                window.location.replace("student.html");
             } else {
                 showMessage(
                     "registerMessage",
-                    "Account created! Please verify your email, then log in.",
+                    "Account created! Verify your email, then return and log in.",
                     "success"
                 );
-
                 registerForm.reset();
             }
 
         } catch (error) {
-            showMessage("registerMessage", error.message);
+            showMessage("registerMessage", error.message || "Registration failed.");
         } finally {
             button.disabled = false;
-            button.textContent = "Create account →";
+            button.textContent = "Create Account →";
         }
     });
 
-    // -----------------------------
-    // AUTO OPEN LOGIN
-    // -----------------------------
+    /* INITIALIZE */
 
-    if (new URLSearchParams(location.search).get("login") === "1") {
+    renderHomeCourses();
+
+    if (new URLSearchParams(window.location.search).get("login") === "1") {
         openModal("student");
     }
+
 });
