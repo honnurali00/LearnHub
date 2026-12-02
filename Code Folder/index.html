@@ -1,0 +1,300 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LearnHub | Learn. Grow. Succeed.</title>
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Supabase library -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+    <!-- LearnHub scripts -->
+    <script defer src="supabase.js"></script>
+    <script defer src="auth.js"></script>
+    <script defer src="home.js"></script>
+</head>
+
+<body>
+
+<header class="navbar">
+    <div class="container nav-content">
+        <a href="index.html" class="logo">Learn<span>Hub.</span></a>
+
+        <nav>
+            <a href="#home">Home</a>
+            <a href="#courses">Courses</a>
+            <a href="#about">About</a>
+        </nav>
+    </div>
+</header>
+
+<main>
+
+    <!-- HERO -->
+    <section class="hero" id="home">
+        <div class="container hero-content">
+            <div>
+                <span class="hero-label">WELCOME TO LEARNHUB</span>
+                <h1>Learn new skills.<br><span>Build your future.</span></h1>
+                <p>
+                    Learn programming and technology through structured
+                    courses with mentor guidance.
+                </p>
+
+                <button type="button" class="btn btn-primary"
+                    onclick="document.getElementById('courses').scrollIntoView({behavior:'smooth'})">
+                    Explore Courses
+                </button>
+            </div>
+
+            <div class="hero-image">
+                <div class="hero-card">
+                    <div class="hero-icon">🎓</div>
+                    <h3>Your learning journey starts here</h3>
+                    <p>Learn at your own pace with LearnHub.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- LOGIN OPTIONS -->
+    <section class="section">
+        <div class="container">
+            <div class="section-heading">
+                <span>GET STARTED</span>
+                <h2>Choose your portal</h2>
+                <p>Login using your registered account.</p>
+            </div>
+
+            <div class="role-grid">
+
+                <!-- STUDENT -->
+                <div class="role-card">
+                    <div class="role-icon">👨‍🎓</div>
+                    <h3>Student</h3>
+                    <p>Explore courses, enroll and track your learning.</p>
+                    <button type="button"
+                        class="btn btn-primary btn-block role-login"
+                        data-role="student">
+                        Student Login →
+                    </button>
+                </div>
+
+                <!-- MENTOR -->
+                <div class="role-card">
+                    <div class="role-icon">👨‍🏫</div>
+                    <h3>Mentor</h3>
+                    <p>Manage courses, students and course schedules.</p>
+                    <button type="button"
+                        class="btn btn-primary btn-block role-login"
+                        data-role="mentor">
+                        Mentor Login →
+                    </button>
+                </div>
+
+                <!-- ADMIN -->
+                <div class="role-card">
+                    <div class="role-icon">⚙️</div>
+                    <h3>Admin</h3>
+                    <p>Manage accounts and monitor course enrollments.</p>
+                    <button type="button"
+                        class="btn btn-primary btn-block role-login"
+                        data-role="admin">
+                        Admin Login →
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- COURSES -->
+    <section class="section courses-section" id="courses">
+        <div class="container">
+            <div class="section-heading">
+                <span>OUR PROGRAMS</span>
+                <h2>Explore our courses</h2>
+                <p>Choose a course and begin learning.</p>
+            </div>
+
+            <div class="course-grid" id="homeCourses">
+                <p>Loading courses...</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="section" id="about">
+        <div class="container about-content">
+            <div>
+                <span class="hero-label">ABOUT LEARNHUB</span>
+                <h2>A simple platform for better learning.</h2>
+                <p>
+                    LearnHub connects students with mentors through
+                    organized courses, enrollment tracking and
+                    course schedules.
+                </p>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer class="footer">
+    <div class="container">
+        <a href="index.html" class="logo">Learn<span>Hub.</span></a>
+        <p>© 2026 LearnHub. All rights reserved.</p>
+    </div>
+</footer>
+
+<!-- AUTHENTICATION MODAL -->
+<div class="modal-overlay" id="authModal" aria-hidden="true">
+
+    <div class="modal">
+
+        <button type="button" class="modal-close" id="closeModal">
+            &times;
+        </button>
+
+        <div class="modal-heading">
+            <a href="index.html" class="logo">Learn<span>Hub.</span></a>
+            <h2>Welcome back!</h2>
+            <p>Sign in to continue your learning journey.</p>
+        </div>
+
+        <!-- TABS -->
+        <div class="auth-tabs">
+            <button type="button" id="loginTab" class="active">
+                Login
+            </button>
+
+            <button type="button" id="registerTab">
+                Register
+            </button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <form id="loginForm">
+
+            <input type="hidden" id="loginRole" value="student">
+
+            <label for="loginEmail">Email address</label>
+            <input
+                type="email"
+                id="loginEmail"
+                placeholder="Enter your email"
+                required
+            >
+
+            <label for="loginPassword">Password</label>
+
+            <div class="password-field">
+                <input
+                    type="password"
+                    id="loginPassword"
+                    placeholder="Enter your password"
+                    required
+                >
+
+                <button type="button"
+                    class="password-toggle"
+                    data-target="loginPassword">
+                    Show
+                </button>
+            </div>
+
+            <p id="loginMessage" class="form-message"></p>
+
+            <button type="submit"
+                class="btn btn-primary btn-block"
+                id="loginSubmit">
+                Login →
+            </button>
+
+            <p class="auth-switch">
+                Don't have an account?
+                <a href="#" id="showRegister">Register</a>
+            </p>
+
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="registerForm" class="hidden">
+
+            <label for="registerName">Full name</label>
+            <input
+                type="text"
+                id="registerName"
+                placeholder="Enter your full name"
+                required
+            >
+
+            <label for="registerEmail">Email address</label>
+            <input
+                type="email"
+                id="registerEmail"
+                placeholder="Enter your email"
+                required
+            >
+
+            <label for="registerPassword">Password</label>
+
+            <div class="password-field">
+                <input
+                    type="password"
+                    id="registerPassword"
+                    placeholder="Create a password"
+                    minlength="6"
+                    required
+                >
+
+                <button type="button"
+                    class="password-toggle"
+                    data-target="registerPassword">
+                    Show
+                </button>
+            </div>
+
+            <label for="confirmPassword">Confirm password</label>
+
+            <div class="password-field">
+                <input
+                    type="password"
+                    id="confirmPassword"
+                    placeholder="Confirm your password"
+                    required
+                >
+
+                <button type="button"
+                    class="password-toggle"
+                    data-target="confirmPassword">
+                    Show
+                </button>
+            </div>
+
+            <p class="form-note">
+                New registrations are created as Student accounts.
+            </p>
+
+            <p id="registerMessage" class="form-message"></p>
+
+            <button type="submit"
+                class="btn btn-primary btn-block"
+                id="registerSubmit">
+                Create account →
+            </button>
+
+            <p class="auth-switch">
+                Already have an account?
+                <a href="#" id="showLogin">Login</a>
+            </p>
+
+        </form>
+
+    </div>
+</div>
+
+</body>
+</html>
